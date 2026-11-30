@@ -29,9 +29,8 @@ export function createOmAmbience(): OmAmbienceController {
     if (!audio) {
       audio = new Audio(OM_AUDIO_SRC);
       audio.loop = true;
-      audio.preload = 'metadata';
+      audio.preload = 'auto';
       audio.volume = DEFAULT_VOLUME;
-      audio.setAttribute('playsinline', '');
     }
     return audio;
   };
@@ -43,9 +42,7 @@ export function createOmAmbience(): OmAmbienceController {
     const el = ensureAudio();
     if (!el) return false;
 
-    // Muted playback lets the browser establish an autoplay session; unmuting
-    // immediately afterwards still preserves user gesture unlock on iOS/Safari.
-    el.muted = true;
+    el.muted = false;
     el.volume = DEFAULT_VOLUME;
 
     try {
@@ -59,7 +56,6 @@ export function createOmAmbience(): OmAmbienceController {
       return false;
     }
 
-    el.muted = false;
     return !el.paused;
   };
 
