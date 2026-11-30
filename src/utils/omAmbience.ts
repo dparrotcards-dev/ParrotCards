@@ -28,12 +28,15 @@ export function createOmAmbience(): OmAmbienceController {
   const ensureAudio = (): HTMLAudioElement | null => {
     if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
     if (!audio) {
-      audio = new Audio(OM_AUDIO_SRC);
+      const preloaded = document.getElementById('sankalp-bg-om') as HTMLAudioElement | null;
+      audio = preloaded || new Audio(OM_AUDIO_SRC);
       audio.loop = true;
       audio.preload = 'auto';
       audio.volume = DEFAULT_VOLUME;
       audio.setAttribute('playsinline', '');
-      audio.load();
+      if (!preloaded) {
+        audio.load();
+      }
     }
     return audio;
   };

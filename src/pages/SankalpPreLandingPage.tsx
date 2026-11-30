@@ -276,6 +276,9 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
   useEffect(() => {
     const controller = createOmAmbience();
     omAmbienceRef.current = controller;
+    if (controller.isPlaying()) {
+      setOmActuallyPlaying(true);
+    }
     return () => {
       controller.dispose();
       omAmbienceRef.current = null;
