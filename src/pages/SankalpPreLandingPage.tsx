@@ -467,7 +467,7 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
   const isIndia = formData.country === 'भारत';
 
   return (
-    <div className="sankalp-registration-page relative flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-x-hidden bg-[#E6D4B8] px-3 pb-6 pt-12 font-devanagari text-[#3A2416] sm:px-6 sm:pb-10 sm:pt-12">
+    <div className="sankalp-registration-page relative flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-x-hidden bg-[#E6D4B8] px-3 pb-6 pt-3 font-devanagari text-[#3A2416] sm:px-6 sm:pb-10 sm:pt-12">
       {/* Temple sunrise backdrop (identical desktop artwork across all viewports) */}
       <div
         aria-hidden="true"
@@ -478,42 +478,45 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
         className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#FFF9EC]/5 via-transparent to-[#2D180A]/18"
       />
 
-      {/* Top Bar: Brand Logo (kp52) + Om Sound Toggle + Language Switcher */}
-      <div className="pointer-events-none fixed inset-x-0 top-3 z-30 flex items-center justify-between gap-2 px-3 sm:top-5 sm:px-6">
-        {/* Left: Website Logo + kp52 Brand Pill */}
-        <div className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/75 bg-white/30 px-2.5 py-1 shadow-[0_6px_18px_rgba(72,42,14,0.16)] backdrop-blur-md sm:gap-2 sm:px-3.5 sm:py-1.5">
+      {/* Top Bar: unified transparent glass navbar on mobile; split corner pills on sm+ */}
+      <header className="relative z-30 mb-3 flex w-full items-center justify-between gap-2 rounded-full border border-white/75 bg-white/25 px-2.5 py-1.5 shadow-[0_8px_24px_rgba(72,42,14,0.16)] backdrop-blur-md sm:pointer-events-none sm:fixed sm:inset-x-0 sm:top-5 sm:mb-0 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-6 sm:py-0 sm:shadow-none sm:backdrop-blur-none">
+        {/* Left: Website Logo + kp52 Brand */}
+        <div className="inline-flex items-center gap-2 pl-0.5 sm:pointer-events-auto sm:rounded-full sm:border sm:border-white/75 sm:bg-white/30 sm:px-3.5 sm:py-1.5 sm:shadow-[0_6px_18px_rgba(72,42,14,0.16)] sm:backdrop-blur-md">
           <img
             src="/parrot-cards-om-logo.png"
             alt="kp52 logo"
-            className="h-6 w-6 shrink-0 rounded-full object-contain ring-1 ring-[#D4A75A]/60 sm:h-7 sm:w-7"
+            className="h-7 w-7 shrink-0 rounded-full object-contain ring-1 ring-[#D4A75A]/60"
           />
-          <span className="font-cinzel text-[13px] font-bold leading-none tracking-[0.09em] text-[#4D1409] sm:text-[15px]">
+          <span className="font-cinzel text-[15px] font-bold uppercase leading-none tracking-[0.09em] text-[#4D1409]">
             kp52
           </span>
         </div>
 
-        {/* Right: Om Ambience Toggle + English / हिन्दी Switcher */}
-        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2.5">
+        {/* Right: Om Sound Toggle + English / हिन्दी Switcher */}
+        <div className="flex items-center gap-1.5 sm:pointer-events-auto sm:gap-2.5">
           <button
             type="button"
             data-om-toggle="true"
             onClick={toggleOmSound}
             aria-pressed={omSoundEnabled}
             aria-label={omSoundEnabled ? copy.omSoundAriaOn : copy.omSoundAriaOff}
-            className="inline-flex items-center gap-1 rounded-full border border-white/75 bg-white/25 px-2.5 py-1 text-[11px] font-semibold text-[#4D1409] shadow-[0_6px_18px_rgba(72,42,14,0.16)] backdrop-blur-md transition hover:bg-white/40 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs"
+            className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/70 bg-white/25 text-xs font-semibold text-[#4D1409] shadow-sm transition hover:bg-white/45 sm:h-auto sm:w-auto sm:gap-1.5 sm:border-white/75 sm:px-3 sm:py-1.5 sm:shadow-[0_6px_18px_rgba(72,42,14,0.16)] sm:backdrop-blur-md"
           >
             {omSoundEnabled ? (
               <>
-                <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-[#7E2110]" />
-                <span>{copy.omSoundOn}</span>
+                <Volume2 aria-hidden="true" className="h-4 w-4 text-[#7E2110] sm:h-3.5 sm:w-3.5" />
+                <span className="hidden sm:inline">{copy.omSoundOn}</span>
                 {omActuallyPlaying && (
-                  <span aria-hidden="true" className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#7E2110]" />
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-1.5 top-1.5 h-1.5 w-1.5 animate-pulse rounded-full bg-[#7E2110] sm:static"
+                  />
                 )}
               </>
             ) : (
               <>
-                <VolumeX aria-hidden="true" className="h-3.5 w-3.5 text-[#5A3A24]" />
-                <span className="text-[#5A3A24]">{copy.omSoundOff}</span>
+                <VolumeX aria-hidden="true" className="h-4 w-4 text-[#5A3A24] sm:h-3.5 sm:w-3.5" />
+                <span className="hidden text-[#5A3A24] sm:inline">{copy.omSoundOff}</span>
               </>
             )}
           </button>
@@ -521,13 +524,13 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
           <div
             role="group"
             aria-label="Page language"
-            className="inline-flex rounded-full border border-white/75 bg-white/25 p-0.5 text-[11px] font-semibold shadow-[0_6px_18px_rgba(72,42,14,0.16)] backdrop-blur-md sm:text-xs"
+            className="inline-flex rounded-full border border-white/70 bg-white/25 p-0.5 text-[11px] font-semibold shadow-sm sm:border-white/75 sm:text-xs sm:shadow-[0_6px_18px_rgba(72,42,14,0.16)] sm:backdrop-blur-md"
           >
             <button
               type="button"
               aria-pressed={lang === 'en'}
               onClick={() => setLang('en')}
-              className={`rounded-full px-2.5 py-1 transition sm:px-3.5 ${
+              className={`rounded-full px-3 py-1 transition sm:px-3.5 ${
                 lang === 'en'
                   ? 'bg-gradient-to-b from-[#7E2110] to-[#521006] text-white shadow-sm'
                   : 'text-[#5A3A24] hover:text-[#3A160B]'
@@ -539,7 +542,7 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
               type="button"
               aria-pressed={lang === 'hi'}
               onClick={() => setLang('hi')}
-              className={`rounded-full px-2.5 py-1 transition sm:px-3.5 ${
+              className={`rounded-full px-3 py-1 transition sm:px-3.5 ${
                 lang === 'hi'
                   ? 'bg-gradient-to-b from-[#7E2110] to-[#521006] text-white shadow-sm'
                   : 'text-[#5A3A24] hover:text-[#3A160B]'
@@ -549,11 +552,11 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
             </button>
           </div>
         </div>
-      </div>
+      </header>
 
       {/* Central Crystal Frosted-Glass Temple-Arch Card */}
       <main
-        className={`sankalp-registration-card relative z-10 mt-4 w-full max-w-[680px] sm:mt-8 ${
+        className={`sankalp-registration-card relative z-10 mt-1 w-full max-w-[680px] sm:mt-8 ${
           currentStep === 2 ? 'sankalp-registration-card--mantra' : ''
         }`}
       >
