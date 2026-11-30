@@ -1,7 +1,7 @@
 /**
- * Stutter-free background Om (ॐ) player using the optimized `/sankalp_om_chant.mp3` track.
- * Pre-fetches the entire clip into memory and plays via Web Audio AudioBufferSourceNode
- * (with Blob-backed HTMLAudioElement fallback), preventing live-network buffering stutters.
+ * Instant, stutter-free background Om (ॐ) player using `/sankalp_om_chant.mp3`.
+ * Eagerly fetches and decodes the clip into an AudioBuffer at page load so first-enter
+ * gestures and mobile mute/unmute taps start playback synchronously in one tap.
  */
 
 const OM_AUDIO_SRC = '/sankalp_om_chant.mp3';
@@ -18,7 +18,7 @@ function resolveAudioContextCtor(): AudioContextCtor | null {
 export interface OmAmbienceController {
   /** Attempts to start/resume playback. Returns true if audio is actively playing. */
   start: () => Promise<boolean>;
-  /** Immediately stops playback. */
+  /** Immediately stops active playback without placing AudioContext in suspended limbo. */
   pause: () => void;
   /** Permanently releases audio buffers and contexts. */
   dispose: () => void;
@@ -32,6 +32,7 @@ export function createOmAmbience(): OmAmbienceController {
   let sourceNode: AudioBufferSourceNode | null = null;
   let decodedBuffer: AudioBuffer | null = null;
   let rawBytesPromise: Promise<ArrayBuffer | null> | null = null;
+  let decodePromise: Promise<AudioBuffer | null> | null = null;
 
   let fallbackAudio: HTMLAudioElement | null = null;
   let fallbackBlobUrl: string | null = null;
@@ -41,7 +42,24 @@ export function createOmAmbience(): OmAmbienceController {
   let cancelToken = 0;
   let inFlightStart: Promise<boolean> | null = null;
 
-  // Eagerly pre-fetch into memory so playback never waits on chunked HTTP streaming
+  const ensureWebAudioContext = (): AudioContext | null => {
+    if (ctx && gainNode) return ctx;
+    const Ctor = resolveAudioContextCtor();
+    if (!Ctor) return null;
+    try {
+      ctx = new Ctor();
+      gainNode = ctx.createGain();
+      gainNode.gain.setValueAtTime(DEFAULT_VOLUME, ctx.currentTime);
+      gainNode.connect(ctx.destination);
+      return ctx;
+    } catch {
+      ctx = null;
+      gainNode = null;
+      return null;
+    }
+  };
+
+  // Eagerly fetch + decode into RAM before any user tap so mobile unlock starts synchronously
   const prefetchBytes = (): Promise<ArrayBuffer | null> => {
     if (typeof window === 'undefined' || typeof fetch !== 'function') {
       return Promise.resolve(null);
@@ -54,8 +72,34 @@ export function createOmAmbience(): OmAmbienceController {
     return rawBytesPromise;
   };
 
+  const prefetchDecodedBuffer = (audioCtx: AudioContext): Promise<AudioBuffer | null> => {
+    if (decodedBuffer) return Promise.resolve(decodedBuffer);
+    if (!decodePromise) {
+      decodePromise = prefetchBytes()
+        .then(async (bytes) => {
+          if (!bytes || disposed) return null;
+          try {
+            const buf = await audioCtx.decodeAudioData(bytes.slice(0));
+            decodedBuffer = buf;
+            return buf;
+          } catch {
+            return null;
+          }
+        })
+        .finally(() => {
+          decodePromise = null;
+        });
+    }
+    return decodePromise;
+  };
+
   if (typeof window !== 'undefined') {
-    void prefetchBytes();
+    const eagerCtx = ensureWebAudioContext();
+    if (eagerCtx) {
+      void prefetchDecodedBuffer(eagerCtx);
+    } else {
+      void prefetchBytes();
+    }
   }
 
   const stopWebAudioSource = () => {
@@ -81,21 +125,15 @@ export function createOmAmbience(): OmAmbienceController {
     }
   };
 
-  const ensureWebAudioContext = (): AudioContext | null => {
-    if (ctx && gainNode) return ctx;
-    const Ctor = resolveAudioContextCtor();
-    if (!Ctor) return null;
-    try {
-      ctx = new Ctor();
-      gainNode = ctx.createGain();
-      gainNode.gain.setValueAtTime(DEFAULT_VOLUME, ctx.currentTime);
-      gainNode.connect(ctx.destination);
-      return ctx;
-    } catch {
-      ctx = null;
-      gainNode = null;
-      return null;
-    }
+  const attachAndStartBufferSource = (audioCtx: AudioContext, buf: AudioBuffer) => {
+    if (!gainNode || sourceNode) return;
+    const node = audioCtx.createBufferSource();
+    node.buffer = buf;
+    node.loop = true;
+    node.connect(gainNode);
+    node.start(0);
+    sourceNode = node;
+    gainNode.gain.setValueAtTime(DEFAULT_VOLUME, audioCtx.currentTime);
   };
 
   const startFallback = async (myToken: number): Promise<boolean> => {
@@ -135,15 +173,20 @@ export function createOmAmbience(): OmAmbienceController {
   const runStart = async (myToken: number): Promise<boolean> => {
     const audioCtx = ensureWebAudioContext();
     if (audioCtx && gainNode) {
-      try {
-        if (audioCtx.state === 'suspended') {
-          await Promise.race([
-            audioCtx.resume(),
-            new Promise<void>((resolve) => window.setTimeout(resolve, 140)),
-          ]);
-        }
-      } catch {
-        return false;
+      // Trigger resume synchronously inside the user gesture callstack (critical for iOS Safari)
+      const resumePromise = audioCtx.state === 'suspended' ? audioCtx.resume().catch(() => {}) : null;
+
+      // If context is already running and buffer is decoded, start instantaneously with zero await
+      if (audioCtx.state === 'running' && decodedBuffer) {
+        attachAndStartBufferSource(audioCtx, decodedBuffer);
+        return true;
+      }
+
+      if (resumePromise) {
+        await Promise.race([
+          resumePromise,
+          new Promise<void>((resolve) => window.setTimeout(resolve, 140)),
+        ]);
       }
 
       if (disposed || !wantedPlaying || myToken !== cancelToken) {
@@ -151,38 +194,14 @@ export function createOmAmbience(): OmAmbienceController {
       }
 
       if (audioCtx.state === 'running') {
-        if (!decodedBuffer) {
-          const bytes = await prefetchBytes();
-          if (disposed || !wantedPlaying || myToken !== cancelToken) {
-            return false;
-          }
-          if (bytes) {
-            try {
-              // Pass a slice copy because decodeAudioData detaches its input ArrayBuffer
-              decodedBuffer = await audioCtx.decodeAudioData(bytes.slice(0));
-            } catch {
-              decodedBuffer = null;
-            }
-          }
-        }
-
+        const buf = await prefetchDecodedBuffer(audioCtx);
         if (disposed || !wantedPlaying || myToken !== cancelToken) {
           return false;
         }
-
-        if (decodedBuffer) {
-          if (!sourceNode) {
-            const node = audioCtx.createBufferSource();
-            node.buffer = decodedBuffer;
-            node.loop = true;
-            node.connect(gainNode);
-            node.start(0);
-            sourceNode = node;
-          }
-          gainNode.gain.setValueAtTime(DEFAULT_VOLUME, audioCtx.currentTime);
+        if (buf) {
+          attachAndStartBufferSource(audioCtx, buf);
           return true;
         }
-
         return startFallback(myToken);
       }
 
@@ -195,6 +214,7 @@ export function createOmAmbience(): OmAmbienceController {
   const start = async (): Promise<boolean> => {
     if (disposed) return false;
     wantedPlaying = true;
+    if (isPlaying()) return true;
     if (inFlightStart) {
       return inFlightStart;
     }
@@ -214,9 +234,9 @@ export function createOmAmbience(): OmAmbienceController {
     inFlightStart = null;
     stopWebAudioSource();
     stopFallbackAudio();
-    if (ctx && gainNode && ctx.state === 'running') {
+    // Keep AudioContext running (just mute gain & stop source) so one-tap mobile unmute works instantly
+    if (ctx && gainNode) {
       gainNode.gain.setValueAtTime(0, ctx.currentTime);
-      void ctx.suspend().catch(() => {});
     }
   };
 

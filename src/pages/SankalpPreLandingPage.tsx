@@ -316,7 +316,13 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
           }
         });
       };
-      const events: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'touchstart'];
+      const events: Array<keyof WindowEventMap> = [
+        'pointerdown',
+        'pointerup',
+        'touchend',
+        'click',
+        'keydown',
+      ];
       events.forEach((evt) => window.addEventListener(evt, unlockOnGesture, { passive: true }));
       gestureCleanup = () => {
         events.forEach((evt) => window.removeEventListener(evt, unlockOnGesture));
