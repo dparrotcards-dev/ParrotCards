@@ -57,7 +57,9 @@ export default {
         serif: ['"Cinzel"', '"Cormorant Garamond"', 'Georgia', 'serif'],
         cormorant: ['"Cormorant Garamond"', 'Georgia', 'serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
-        sans: ['"Inter"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        sans: ['"Inter"', '"Noto Sans Devanagari"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        devanagari: ['"Noto Sans Devanagari"', '"Inter"', 'system-ui', 'sans-serif'],
+        'devanagari-serif': ['"Noto Serif Devanagari"', '"Cormorant Garamond"', 'Georgia', 'serif'],
       },
       animation: {
         'spin-slow': 'spin 12s linear infinite',

@@ -9,10 +9,28 @@ export const SOCIAL_IMAGE = `${SITE_URL}/store_hero_parrot.jpg`;
 
 export const PAGE_SEO: Record<string, PageSeo> = {
   '/': {
+    title: 'Sankalp & Mantra Registration | Parrot Cards',
+    description:
+      'Enter your details, recite and record your Sankalp Mantra, and dedicate a ₹1 offering before entering Parrot Cards.',
+    indexable: true,
+  },
+  '/sankalp': {
+    title: 'Sankalp & Mantra Registration | Parrot Cards',
+    description:
+      'Enter your details, recite and record your Sankalp Mantra, and complete your Nitya Sadhana Sankalp.',
+    indexable: false,
+  },
+  '/home': {
     title: 'Parrot Cards | Discover Your Birth-Sky Card Deck',
     description:
       'Discover Parrot Cards: a personal 55-card journey inspired by your birth sky, Vedic astrology and the four Purusharthas. Begin your reflective card experience.',
-    indexable: true,
+    indexable: false,
+  },
+  '/landing': {
+    title: 'Parrot Cards | Discover Your Birth-Sky Card Deck',
+    description:
+      'Discover Parrot Cards: a personal 55-card journey inspired by your birth sky, Vedic astrology and the four Purusharthas. Begin your reflective card experience.',
+    indexable: false,
   },
   '/birth-details': {
     title: 'Create Your Birth-Sky Deck | Parrot Cards',
@@ -46,6 +64,11 @@ export const PAGE_SEO: Record<string, PageSeo> = {
   '/admin/daily-recordings': {
     title: 'Daily Recordings Admin | Parrot Cards',
     description: 'Upload and publish the daily Resonance recordings.',
+    indexable: false,
+  },
+  '/admin/sankalp': {
+    title: 'Sankalp Submissions Admin | Parrot Cards',
+    description: 'Review paid Sankalp participant details and mantra recordings.',
     indexable: false,
   },
   '/cosmic-store': {

@@ -91,6 +91,22 @@ input[type="time"]::-webkit-date-and-time-value {
   background: #8C6D3B;
 }
 
+.sankalp-mantra-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #6B1A0D #EFE5D1;
+}
+.sankalp-mantra-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.sankalp-mantra-scroll::-webkit-scrollbar-track {
+  background: #EFE5D1;
+  border-radius: 9999px;
+}
+.sankalp-mantra-scroll::-webkit-scrollbar-thumb {
+  background: #6B1A0D;
+  border-radius: 9999px;
+}
+
 html, body {
   height: 100%;
   margin: 0;
@@ -1477,5 +1493,218 @@ select option:checked {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 900px) {
+  .sankalp-registration-page {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding-block: 0;
+  }
+
+  .sankalp-registration-card {
+    margin-top: 0;
+    transform: scale(0.92);
+    transform-origin: center;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 800px) {
+  .sankalp-registration-card {
+    transform: scale(0.86);
+  }
+}
+
+@media (min-width: 768px) and (max-height: 720px) {
+  .sankalp-registration-card {
+    transform: scale(0.8);
+  }
+}
+
+@media (min-width: 768px) and (max-height: 650px) {
+  .sankalp-registration-card {
+    transform: scale(0.73);
+  }
+}
+
+@media (min-width: 768px) and (max-height: 720px) {
+  .sankalp-registration-card--mantra section[aria-labelledby="sankalp-heading"] {
+    padding-top: 0.25rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .sankalp-registration-card--mantra #sankalp-heading {
+    font-size: 1.1rem;
+    line-height: 1.2;
+  }
+
+  .sankalp-registration-card--mantra section[aria-labelledby="sankalp-heading"] > header > p {
+    margin-top: 0.25rem;
+    line-height: 1.35;
+  }
+
+  .sankalp-registration-card--mantra nav[aria-label] {
+    margin-block: 0.75rem;
+  }
+
+  .sankalp-mantra-step > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.5rem;
+  }
+
+  .sankalp-mantra-scroll {
+    max-height: 165px;
+    padding: 0.75rem;
+    line-height: 1.55;
+  }
+
+  .sankalp-guidance-strip {
+    padding-block: 0.375rem;
+    font-size: 0.625rem;
+  }
+
+  .sankalp-recording-button {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+
+  .sankalp-recording-prompt {
+    margin-top: 0.25rem;
+  }
+
+  .sankalp-mantra-actions {
+    gap: 0.5rem;
+    padding-top: 0;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 720px) {
+  .sankalp-registration-card--mantra {
+    transform: scale(0.76);
+  }
+}
+
+@media (min-width: 768px) and (max-height: 650px) {
+  .sankalp-registration-card--mantra {
+    transform: scale(0.7);
+  }
+}
+
+@media (max-width: 639px) {
+  .sankalp-registration-page {
+    padding-right: 0.5rem;
+    padding-left: 0.5rem;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+
+  .sankalp-registration-page [aria-label="Page language"] {
+    font-size: 0.6875rem;
+  }
+
+  .sankalp-registration-page [aria-label="Page language"] button {
+    padding: 0.125rem 0.625rem;
+  }
+
+  .sankalp-registration-card {
+    margin-top: 0;
+  }
+
+  .sankalp-registration-card > div:first-child {
+    margin-bottom: -1.25rem;
+  }
+
+  .sankalp-registration-card > div:first-child img {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+
+  .sankalp-registration-card > svg {
+    height: 1.75rem;
+  }
+
+  .sankalp-registration-card section[aria-labelledby="sankalp-heading"] {
+    padding-top: 0.25rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .sankalp-registration-card #sankalp-heading {
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+
+  .sankalp-registration-card section[aria-labelledby="sankalp-heading"] > header > p {
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  .sankalp-registration-card nav[aria-label] {
+    margin-block: 0.5rem;
+  }
+
+  .sankalp-registration-card nav[aria-label] li {
+    gap: 0.25rem;
+  }
+
+  .sankalp-registration-card nav[aria-label] li > button {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .sankalp-registration-card form > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.5rem;
+  }
+
+  .sankalp-registration-card form .grid {
+    row-gap: 0.5rem;
+  }
+
+  .sankalp-registration-card form label {
+    margin-bottom: 0.25rem;
+    font-size: 0.6875rem;
+    line-height: 1.2;
+  }
+
+  .sankalp-registration-card form input:not([type="radio"]),
+  .sankalp-registration-card form select {
+    min-height: 1.75rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .sankalp-registration-card form h2 {
+    font-size: 1rem;
+  }
+
+  .sankalp-registration-card form h2 {
+    line-height: 1.25;
+  }
+
+  .sankalp-registration-card form .mb-3\.5 {
+    margin-bottom: 0.25rem;
+  }
+
+  .sankalp-registration-card form .pt-1 {
+    padding-top: 0;
+  }
+
+  .sankalp-registration-card form button[type="submit"] {
+    min-height: 2.5rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .sankalp-registration-card form > div:last-child {
+    padding-top: 0;
+  }
+
+  .sankalp-registration-card form > div:last-child p {
+    display: none;
+  }
+
+  .sankalp-registration-card form button[type="submit"] {
+    min-width: 13rem;
   }
 }

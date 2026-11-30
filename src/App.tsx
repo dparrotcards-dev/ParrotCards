@@ -10,7 +10,11 @@ import { deckService } from './services/deckService';
 import { IBirthProfile } from './types';
 
 import { SeoManager } from './components/SeoManager';
+import { SANKALP_COMPLETED_STORAGE_KEY } from './data/sankalpLocations';
 
+const SankalpPreLandingPage = lazy(() =>
+  import('./pages/SankalpPreLandingPage').then((m) => ({ default: m.SankalpPreLandingPage })),
+);
 const BirthEntryPage = lazy(() => import('./pages/BirthEntryPage').then((m) => ({ default: m.BirthEntryPage })));
 const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })));
 const DeckPage = lazy(() => import('./pages/DeckPage').then((m) => ({ default: m.DeckPage })));
@@ -47,6 +51,9 @@ const AdminCardsPage = lazy(() => import('./pages/admin/AdminCardsPage').then((m
 const AdminDailyRecordingsPage = lazy(() =>
   import('./pages/admin/AdminDailyRecordingsPage').then((m) => ({ default: m.AdminDailyRecordingsPage })),
 );
+const AdminSankalpPage = lazy(() =>
+  import('./pages/admin/AdminSankalpPage').then((m) => ({ default: m.AdminSankalpPage })),
+);
 const AdminPaymentsPage = lazy(() => import('./pages/admin/AdminPaymentsPage').then((m) => ({ default: m.AdminPaymentsPage })));
 const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage').then((m) => ({ default: m.AdminOrdersPage })));
 const AdminMessagesPage = lazy(() => import('./pages/admin/AdminMessagesPage').then((m) => ({ default: m.AdminMessagesPage })));
@@ -67,6 +74,41 @@ const HomePage: React.FC = () => {
   }
 
   return <LandingPage />;
+};
+
+const HomeGateLayout: React.FC = () => {
+  const location = useLocation();
+  const [hasCompletedSankalp, setHasCompletedSankalp] = React.useState<boolean>(() => {
+    try {
+      return window.sessionStorage.getItem(SANKALP_COMPLETED_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const isAdminRoute = location.pathname.startsWith('/admin');
+  if (!isAdminRoute && !hasCompletedSankalp) {
+    return (
+      <SankalpPreLandingPage
+        onProceedToLanding={() => {
+          setHasCompletedSankalp(true);
+        }}
+      />
+    );
+  }
+
+  return <RootLayout />;
+};
+
+const SankalpStandaloneRoute: React.FC = () => {
+  const navigate = useNavigate();
+  return (
+    <SankalpPreLandingPage
+      onProceedToLanding={() => {
+        navigate('/home');
+      }}
+    />
+  );
 };
 
 const LegacyDailyResonanceRedirect: React.FC<{ to: string }> = ({ to }) => {
@@ -236,6 +278,7 @@ export const App: React.FC = () => {
               <Route path="decks" element={<AdminDecksPage />} />
               <Route path="cards" element={<AdminCardsPage />} />
               <Route path="daily-recordings" element={<AdminDailyRecordingsPage />} />
+              <Route path="sankalp" element={<AdminSankalpPage />} />
               <Route path="store" element={<AdminProductsPage />} />
               <Route path="store/products" element={<Navigate to="/admin/store" replace />} />
               <Route path="store/add-product" element={<AdminAddProductPage />} />
@@ -253,9 +296,14 @@ export const App: React.FC = () => {
               <Route path="change-password" element={<AdminChangePasswordPage />} />
             </Route>
 
-            {/* Consumer Seeker Experience & Public Pages */}
-            <Route path="/" element={<RootLayout />}>
+            {/* Dedicated full-screen Sankalp registration entry */}
+            <Route path="/sankalp" element={<SankalpStandaloneRoute />} />
+
+            {/* Consumer Seeker Experience & Public Pages (shows Pre-Landing Sankalp UI before LandingPage at /) */}
+            <Route path="/" element={<HomeGateLayout />}>
               <Route index element={<HomePage />} />
+              <Route path="home" element={<LandingPage />} />
+              <Route path="landing" element={<LandingPage />} />
               <Route path="birth-details" element={<AuthenticatedBirthEntryPage />} />
               <Route path="deck" element={<DeckPage />} />
               <Route path="avatar" element={<SovereignAvatarPage />} />

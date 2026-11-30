@@ -16,7 +16,11 @@ const authSchema = z.object({
 
 type AuthFormData = z.infer<typeof authSchema>;
 
-export const AuthPage: React.FC = () => {
+interface AuthPageProps {
+  onAuthenticated?: () => void;
+}
+
+export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login, loginWithGoogle, register: registerUser } = useAuth();
@@ -93,8 +97,12 @@ export const AuthPage: React.FC = () => {
           password: data.password,
           name: data.name,
         });
-        const returnUrl = (location.state as any)?.from || '/';
-        navigate(returnUrl);
+        if (onAuthenticated) {
+          onAuthenticated();
+        } else {
+          const returnUrl = (location.state as any)?.from || '/';
+          navigate(returnUrl);
+        }
       } else {
         const loggedInUser = await login({
           email: data.email,
@@ -103,6 +111,8 @@ export const AuthPage: React.FC = () => {
 
         if (loggedInUser && ['admin', 'superadmin', 'analytics_manager', 'content_manager', 'support_admin'].includes(loggedInUser.role)) {
           navigate('/admin/dashboard');
+        } else if (onAuthenticated) {
+          onAuthenticated();
         } else {
           const returnUrl = (location.state as any)?.from || '/';
           navigate(returnUrl);
@@ -127,6 +137,8 @@ export const AuthPage: React.FC = () => {
       const loggedInUser = await loginWithGoogle(credentialResponse.credential);
       if (['admin', 'superadmin', 'analytics_manager', 'content_manager', 'support_admin'].includes(loggedInUser.role)) {
         navigate('/admin/dashboard', { replace: true });
+      } else if (onAuthenticated) {
+        onAuthenticated();
       } else {
         const returnUrl = (location.state as any)?.from || '/';
         navigate(returnUrl, { replace: true });
@@ -142,14 +154,17 @@ export const AuthPage: React.FC = () => {
     <div className="flex-1 flex flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
-          <span className="text-[#8C6D3B] text-3xl select-none">✦</span>
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#8C6D3B]/30 bg-[#FFFDF9]/85 px-3.5 py-1 text-[11px] font-cinzel font-semibold uppercase tracking-[0.16em] text-[#8C6D3B]">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Welcome to Parrot Cards</span>
+          </div>
           <h1 className="font-serif text-3xl font-bold text-[#1A1817]">
-            {isRegister ? 'Begin Your Journey' : 'Welcome Back'}
+            {isRegister ? 'Welcome — Begin Your Journey' : 'Welcome Back, Seeker'}
           </h1>
           <p className="font-serif italic text-sm text-[#8C6D3B]">
             {isRegister
-              ? 'Create an account to save your natal sky & access purchased passes'
-              : 'Sign in to access your birth sky, personalized deck & entitlements'}
+              ? 'Warm welcome to our sacred sanctuary — create an account to save your natal sky & passes'
+              : 'Welcome to Parrot Cards — sign in to explore your birth sky, personalized deck & daily resonance'}
           </p>
         </div>
 

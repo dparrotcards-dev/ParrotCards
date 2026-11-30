@@ -1,0 +1,54 @@
+import { api } from './api';
+import { SankalpStep1Data } from '../data/sankalpLocations';
+import { SankalpRecordingResult } from '../components/sankalp/SankalpMantraStep';
+
+export interface CreateSankalpOrderResponse {
+  sankalpId: string;
+  orderId: string;
+  razorpayOrderId: string;
+  amount: number;
+  amountRupees: number;
+  currency: string;
+  razorpayKeyId: string;
+}
+
+export interface VerifySankalpPaymentResponse {
+  sankalpId: string;
+  orderId: string;
+  razorpayPaymentId: string;
+  amountRupees: number;
+  paidAt?: string;
+}
+
+export const sankalpService = {
+  async createOrder(step1Data: SankalpStep1Data): Promise<CreateSankalpOrderResponse> {
+    const res = await api.post('/sankalp/create-order', step1Data);
+    return res.data.data;
+  },
+
+  async submitRecording(sankalpId: string, recording: SankalpRecordingResult): Promise<void> {
+    const form = new FormData();
+    form.append('sankalpId', sankalpId);
+    form.append('durationSeconds', String(recording.durationSeconds));
+    const ext = recording.mimeType.includes('mp4')
+      ? 'm4a'
+      : recording.mimeType.includes('ogg')
+        ? 'ogg'
+        : 'webm';
+    form.append('audio', recording.blob, `sankalp_mantra.${ext}`);
+
+    await api.post('/sankalp/recording', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
+
+  async verifyPayment(payload: {
+    sankalpId: string;
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+    razorpaySignature: string;
+  }): Promise<VerifySankalpPaymentResponse> {
+    const res = await api.post('/sankalp/verify', payload);
+    return res.data.data;
+  },
+};

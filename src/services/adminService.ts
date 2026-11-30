@@ -95,6 +95,24 @@ export interface AdminDailyRecording {
   createdAt: string;
 }
 
+export interface AdminSankalpRegistration {
+  id: string;
+  orderId: string;
+  fullName: string;
+  fatherName: string;
+  gender: string;
+  gotra: string;
+  country: string;
+  state: string;
+  city: string;
+  durationSeconds: number | null;
+  audioMimeType: string | null;
+  amountPaise: number;
+  currency: string;
+  paidAt: string | null;
+  createdAt: string;
+}
+
 export const adminService = {
   getStats: async (): Promise<AdminDashboardData> => {
     const res = await api.get('/admin/stats');
@@ -279,6 +297,19 @@ export const adminService = {
 
   setDailyRecordingPublished: async (id: string, isPublished: boolean) => {
     const res = await api.patch(`/admin/daily-recordings/${id}/published`, { isPublished });
+    return res.data;
+  },
+
+  getSankalpRegistrations: async (params?: { page?: number; limit?: number }) => {
+    const res = await api.get('/admin/sankalp', { params });
+    return res.data.data as {
+      registrations: AdminSankalpRegistration[];
+      pagination: { page: number; limit: number; total: number; totalPages: number };
+    };
+  },
+
+  getSankalpRecording: async (id: string): Promise<Blob> => {
+    const res = await api.get(`/admin/sankalp/${id}/recording`, { responseType: 'blob' });
     return res.data;
   },
 
