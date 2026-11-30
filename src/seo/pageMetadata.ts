@@ -219,7 +219,7 @@ export function createStructuredData(path: string, page: PageSeo) {
       '@id': `${SITE_URL}/#organization`,
       name: 'Parrot Cards',
       url: `${SITE_URL}/`,
-      logo: `${SITE_URL}/parrot-cards-logo.jpg`,
+      logo: `${SITE_URL}/parrot-cards-om-logo.png`,
     },
     {
       '@type': 'WebSite',

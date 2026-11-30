@@ -478,64 +478,76 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
         className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#FFF9EC]/5 via-transparent to-[#2D180A]/18"
       />
 
-      {/* Top-Left Om Ambience Toggle */}
-      <div className="fixed left-3 top-3 z-30 sm:left-6 sm:top-5">
-        <button
-          type="button"
-          data-om-toggle="true"
-          onClick={toggleOmSound}
-          aria-pressed={omSoundEnabled}
-          aria-label={omSoundEnabled ? copy.omSoundAriaOn : copy.omSoundAriaOff}
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/75 bg-white/25 px-3 py-1.5 text-xs font-semibold text-[#4D1409] shadow-[0_6px_18px_rgba(72,42,14,0.16)] backdrop-blur-md transition hover:bg-white/40"
-        >
-          {omSoundEnabled ? (
-            <>
-              <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-[#7E2110]" />
-              <span>{copy.omSoundOn}</span>
-              {omActuallyPlaying && (
-                <span aria-hidden="true" className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#7E2110]" />
-              )}
-            </>
-          ) : (
-            <>
-              <VolumeX aria-hidden="true" className="h-3.5 w-3.5 text-[#5A3A24]" />
-              <span className="text-[#5A3A24]">{copy.omSoundOff}</span>
-            </>
-          )}
-        </button>
-      </div>
+      {/* Top Bar: Brand Logo (kp52) + Om Sound Toggle + Language Switcher */}
+      <div className="pointer-events-none fixed inset-x-0 top-3 z-30 flex items-center justify-between gap-2 px-3 sm:top-5 sm:px-6">
+        {/* Left: Website Logo + kp52 Brand Pill */}
+        <div className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/75 bg-white/30 px-2.5 py-1 shadow-[0_6px_18px_rgba(72,42,14,0.16)] backdrop-blur-md sm:gap-2 sm:px-3.5 sm:py-1.5">
+          <img
+            src="/parrot-cards-om-logo.png"
+            alt="kp52 logo"
+            className="h-6 w-6 shrink-0 rounded-full object-contain ring-1 ring-[#D4A75A]/60 sm:h-7 sm:w-7"
+          />
+          <span className="font-cinzel text-[13px] font-bold leading-none tracking-[0.09em] text-[#4D1409] sm:text-[15px]">
+            kp52
+          </span>
+        </div>
 
-      {/* Top-Right Language Switcher: English (default) | हिन्दी */}
-      <div className="fixed right-3 top-3 z-30 sm:right-6 sm:top-5">
-        <div
-          role="group"
-          aria-label="Page language"
-          className="inline-flex rounded-full border border-white/75 bg-white/25 p-0.5 text-xs font-semibold shadow-[0_6px_18px_rgba(72,42,14,0.16)] backdrop-blur-md"
-        >
+        {/* Right: Om Ambience Toggle + English / हिन्दी Switcher */}
+        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2.5">
           <button
             type="button"
-            aria-pressed={lang === 'en'}
-            onClick={() => setLang('en')}
-            className={`rounded-full px-3.5 py-1 transition ${
-              lang === 'en'
-                ? 'bg-gradient-to-b from-[#7E2110] to-[#521006] text-white shadow-sm'
-                : 'text-[#5A3A24] hover:text-[#3A160B]'
-            }`}
+            data-om-toggle="true"
+            onClick={toggleOmSound}
+            aria-pressed={omSoundEnabled}
+            aria-label={omSoundEnabled ? copy.omSoundAriaOn : copy.omSoundAriaOff}
+            className="inline-flex items-center gap-1 rounded-full border border-white/75 bg-white/25 px-2.5 py-1 text-[11px] font-semibold text-[#4D1409] shadow-[0_6px_18px_rgba(72,42,14,0.16)] backdrop-blur-md transition hover:bg-white/40 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs"
           >
-            English
+            {omSoundEnabled ? (
+              <>
+                <Volume2 aria-hidden="true" className="h-3.5 w-3.5 text-[#7E2110]" />
+                <span>{copy.omSoundOn}</span>
+                {omActuallyPlaying && (
+                  <span aria-hidden="true" className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#7E2110]" />
+                )}
+              </>
+            ) : (
+              <>
+                <VolumeX aria-hidden="true" className="h-3.5 w-3.5 text-[#5A3A24]" />
+                <span className="text-[#5A3A24]">{copy.omSoundOff}</span>
+              </>
+            )}
           </button>
-          <button
-            type="button"
-            aria-pressed={lang === 'hi'}
-            onClick={() => setLang('hi')}
-            className={`rounded-full px-3.5 py-1 transition ${
-              lang === 'hi'
-                ? 'bg-gradient-to-b from-[#7E2110] to-[#521006] text-white shadow-sm'
-                : 'text-[#5A3A24] hover:text-[#3A160B]'
-            }`}
+
+          <div
+            role="group"
+            aria-label="Page language"
+            className="inline-flex rounded-full border border-white/75 bg-white/25 p-0.5 text-[11px] font-semibold shadow-[0_6px_18px_rgba(72,42,14,0.16)] backdrop-blur-md sm:text-xs"
           >
-            हिन्दी
-          </button>
+            <button
+              type="button"
+              aria-pressed={lang === 'en'}
+              onClick={() => setLang('en')}
+              className={`rounded-full px-2.5 py-1 transition sm:px-3.5 ${
+                lang === 'en'
+                  ? 'bg-gradient-to-b from-[#7E2110] to-[#521006] text-white shadow-sm'
+                  : 'text-[#5A3A24] hover:text-[#3A160B]'
+              }`}
+            >
+              English
+            </button>
+            <button
+              type="button"
+              aria-pressed={lang === 'hi'}
+              onClick={() => setLang('hi')}
+              className={`rounded-full px-2.5 py-1 transition sm:px-3.5 ${
+                lang === 'hi'
+                  ? 'bg-gradient-to-b from-[#7E2110] to-[#521006] text-white shadow-sm'
+                  : 'text-[#5A3A24] hover:text-[#3A160B]'
+              }`}
+            >
+              हिन्दी
+            </button>
+          </div>
         </div>
       </div>
 

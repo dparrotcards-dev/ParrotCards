@@ -118,9 +118,9 @@ export const Navbar: React.FC<NavbarProps> = ({ isHome = false, isDeck = false }
         <div className="flex items-center shrink-0">
           <Link to="/" className="group flex items-center gap-1.5 max-[359px]:gap-1 sm:gap-2 select-none cursor-pointer outline-none caret-transparent">
             <img
-              src="/parrot-cards-logo.jpg"
+              src="/parrot-cards-om-logo.png"
               alt=""
-              className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-[#E5DDD0] transition-transform duration-200 group-hover:scale-105 max-[359px]:h-6 max-[359px]:w-6 sm:h-9 sm:w-9"
+              className="h-10 w-10 shrink-0 rounded-full object-contain ring-1 ring-[#E5DDD0] transition-transform duration-200 group-hover:scale-105 max-[359px]:h-8 max-[359px]:w-8 sm:h-11 sm:w-11"
             />
             <div className="flex flex-col select-none pointer-events-none">
               <span className="font-cinzel text-[15px] max-[359px]:text-[12px] max-[359px]:tracking-[0.02em] sm:text-[17px] font-bold leading-none tracking-[0.08em] sm:tracking-[0.09em] text-[#171512] transition-colors group-hover:text-[#8C6D3B]">
