@@ -300,6 +300,11 @@ export const adminService = {
     return res.data;
   },
 
+  deleteDailyRecording: async (id: string) => {
+    const res = await api.delete(`/admin/daily-recordings/${id}`);
+    return res.data;
+  },
+
   getSankalpRegistrations: async (params?: { page?: number; limit?: number }) => {
     const res = await api.get('/admin/sankalp', { params });
     return res.data.data as {

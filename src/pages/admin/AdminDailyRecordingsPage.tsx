@@ -1,17 +1,22 @@
 import React, { FormEvent, useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   CalendarDays,
   CheckCircle2,
   Headphones,
   LoaderCircle,
   Pencil,
   RefreshCw,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import { AdminDailyRecording, adminService } from '../../services/adminService';
-
-const MAX_FILE_SIZE = 4_470_000;
+import {
+  compressAudioToUnder4Mb,
+  MAX_COMPRESSED_AUDIO_BYTES,
+  MAX_SOURCE_AUDIO_BYTES,
+} from '../../utils/audioCompressor';
 
 const getToday = (): string => {
   const now = new Date();
@@ -37,6 +42,8 @@ export const AdminDailyRecordingsPage: React.FC = () => {
   const [recordings, setRecordings] = useState<AdminDailyRecording[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadStage, setUploadStage] = useState<'idle' | 'compressing' | 'uploading'>('idle');
+  const [compressionProgress, setCompressionProgress] = useState(0);
   const [busyRecordingId, setBusyRecordingId] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [title, setTitle] = useState('');
@@ -46,6 +53,9 @@ export const AdminDailyRecordingsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [editingRecording, setEditingRecording] = useState<AdminDailyRecording | null>(null);
+  const [deletingRecording, setDeletingRecording] = useState<AdminDailyRecording | null>(null);
+  const [deletingAudio, setDeletingAudio] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editRecordingDate, setEditRecordingDate] = useState('');
   const [savingMetadata, setSavingMetadata] = useState(false);
@@ -81,8 +91,8 @@ export const AdminDailyRecordingsPage: React.FC = () => {
       setError('Choose an audio file to upload.');
       return;
     }
-    if (file.size > MAX_FILE_SIZE) {
-      setError('Audio files must be 4.47 MB or smaller.');
+    if (file.size > MAX_SOURCE_AUDIO_BYTES) {
+      setError('Audio files must be 100 MB or smaller.');
       return;
     }
     if (
@@ -93,16 +103,28 @@ export const AdminDailyRecordingsPage: React.FC = () => {
       return;
     }
 
-    const formData = new FormData();
-    formData.append('title', title.trim());
-    formData.append('recordingDate', recordingDate);
-    formData.append('isPublished', String(isPublished));
-    formData.append('audio', file);
-
     setSaving(true);
+    setUploadStage('compressing');
+    setCompressionProgress(0);
     try {
+      const compressed = await compressAudioToUnder4Mb(file, (pct) => {
+        setCompressionProgress(pct);
+      });
+      if (compressed.file.size > MAX_COMPRESSED_AUDIO_BYTES) {
+        throw new Error('Compressed audio still exceeded 4 MB.');
+      }
+
+      setUploadStage('uploading');
+      const formData = new FormData();
+      formData.append('title', title.trim());
+      formData.append('recordingDate', recordingDate);
+      formData.append('isPublished', String(isPublished));
+      formData.append('audio', compressed.file);
+
       await adminService.uploadDailyRecording(formData);
-      setSuccess(`“${title.trim()}” was uploaded${isPublished ? ' and published' : ''}.`);
+      setSuccess(
+        `“${title.trim()}” was compressed (${formatFileSize(compressed.originalSize)} → ${formatFileSize(compressed.compressedSize)}) and uploaded${isPublished ? ' and published' : ''}.`,
+      );
       setTitle('');
       setFile(null);
       const fileInput = document.getElementById('daily-recording-audio') as HTMLInputElement | null;
@@ -112,6 +134,8 @@ export const AdminDailyRecordingsPage: React.FC = () => {
       setError(uploadError instanceof Error ? uploadError.message : 'The recording could not be uploaded.');
     } finally {
       setSaving(false);
+      setUploadStage('idle');
+      setCompressionProgress(0);
     }
   };
 
@@ -130,6 +154,31 @@ export const AdminDailyRecordingsPage: React.FC = () => {
     } catch (publishError) {
       setError(publishError instanceof Error ? publishError.message : 'The recording status could not be changed.');
     } finally {
+      setBusyRecordingId(null);
+    }
+  };
+
+  const handleDeleteRecording = async () => {
+    if (!deletingRecording) return;
+
+    setBusyRecordingId(deletingRecording.id);
+    setDeletingAudio(true);
+    setDeleteError(null);
+    setError(null);
+    setSuccess(null);
+    try {
+      await adminService.deleteDailyRecording(deletingRecording.id);
+      setSuccess(`“${deletingRecording.title}” and its audio were deleted.`);
+      setDeletingRecording(null);
+      await loadRecordings();
+    } catch (deleteFailure) {
+      setDeleteError(
+        deleteFailure instanceof Error
+          ? deleteFailure.message
+          : 'The recording and its audio could not be deleted.',
+      );
+    } finally {
+      setDeletingAudio(false);
       setBusyRecordingId(null);
     }
   };
@@ -215,7 +264,7 @@ export const AdminDailyRecordingsPage: React.FC = () => {
               />
             </span>
             <span className="mt-1.5 block text-xs text-[#806b54]">
-              MP3/MPEG, M4A, AAC, WAV, OGG, WebM, or FLAC · maximum 4.47 MB
+              MP3/MPEG, M4A, AAC, WAV, OGG, WebM, or FLAC · maximum 100 MB (auto-compressed to ≤ 4 MB before upload)
               {file && ` · ${formatFileSize(file.size)}`}
             </span>
           </label>
@@ -255,7 +304,13 @@ export const AdminDailyRecordingsPage: React.FC = () => {
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#89571c] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#704413] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              {saving ? 'Uploading recording…' : isPublished ? 'Upload and publish' : 'Upload as draft'}
+              {saving
+                ? uploadStage === 'compressing'
+                  ? `Compressing audio… ${compressionProgress}%`
+                  : 'Uploading compressed audio…'
+                : isPublished
+                  ? 'Upload and publish'
+                  : 'Upload as draft'}
             </button>
           </div>
         </form>
@@ -265,7 +320,7 @@ export const AdminDailyRecordingsPage: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e8d9c4] px-5 py-4 sm:px-6">
           <div>
             <h2 className="font-serif text-xl font-bold text-[#3a2011]">Daily recordings</h2>
-            <p className="mt-0.5 text-xs text-[#806b54]">Edit recording details and manage publication status.</p>
+            <p className="mt-0.5 text-xs text-[#806b54]">Edit, publish, or delete recordings and their audio.</p>
           </div>
           <button
             type="button"
@@ -329,6 +384,20 @@ export const AdminDailyRecordingsPage: React.FC = () => {
                   >
                     {busyRecordingId === recording.id && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />}
                     {recording.isPublished ? 'Unpublish' : 'Publish'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeletingRecording(recording);
+                      setDeleteError(null);
+                    }}
+                    disabled={busyRecordingId !== null || savingMetadata}
+                    aria-label={`Delete ${recording.title} and its audio`}
+                    title="Delete recording and audio"
+                    className="inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-lg border border-[#d6b5b0] bg-[#fff5f3] px-3 text-xs font-bold text-[#8c342b] transition hover:bg-[#f9e7e3] disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete
                   </button>
                 </div>
               </article>
@@ -418,6 +487,63 @@ export const AdminDailyRecordingsPage: React.FC = () => {
                 )}
               </div>
             </form>
+          </section>
+        </div>
+      )}
+
+      {deletingRecording && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#2a170b]/50 p-4 backdrop-blur-sm">
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-recording-title"
+            className="w-full max-w-md rounded-2xl border border-[#d6b98f]/50 bg-[#fffaf3] p-6 shadow-2xl"
+          >
+            <div className="flex gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f9ddd7] text-[#9c3026]">
+                <Trash2 className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 id="delete-recording-title" className="font-serif text-[25px] font-bold text-[#3a2011]">
+                  Delete recording?
+                </h2>
+                <p className="text-sm text-[#795f49]">This action cannot be undone.</p>
+              </div>
+            </div>
+            <div className="mt-5 rounded-xl border border-[#d8a79c] bg-[#fff6f2] p-4 text-sm leading-relaxed text-[#5e342b]">
+              Delete <strong>{deletingRecording.title}</strong>, its uploaded audio, and saved listening progress?
+              {deletingRecording.isPublished && (
+                <p className="mt-2 flex gap-1.5 text-xs text-[#95362d]">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  This recording will also be removed from the public Daily Resonance page.
+                </p>
+              )}
+            </div>
+            {deleteError && (
+              <div className="mt-4 flex gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{deleteError}</span>
+              </div>
+            )}
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setDeletingRecording(null)}
+                disabled={deletingAudio}
+                className="min-h-10 rounded-xl border border-[#cbb18d] px-4 text-sm font-bold text-[#704413] hover:bg-[#f7eddf] disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDeleteRecording()}
+                disabled={deletingAudio}
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#a53329] px-4 text-sm font-bold text-white hover:bg-[#bc4034] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {deletingAudio && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                {deletingAudio ? 'Deleting…' : 'Delete recording'}
+              </button>
+            </div>
           </section>
         </div>
       )}

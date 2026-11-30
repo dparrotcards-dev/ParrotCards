@@ -331,16 +331,17 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
 
   const toggleOmSound = () => {
     const controller = omAmbienceRef.current;
-    if (controller?.isPlaying()) {
+    if (omSoundEnabled) {
       setOmSoundEnabled(false);
-      controller.pause();
+      controller?.pause();
       setOmActuallyPlaying(false);
       return;
     }
     setOmSoundEnabled(true);
     void controller?.start().then((started) => {
-      setOmActuallyPlaying(started);
-      setOmSoundEnabled(started);
+      if (started) {
+        setOmActuallyPlaying(true);
+      }
     });
   };
 
