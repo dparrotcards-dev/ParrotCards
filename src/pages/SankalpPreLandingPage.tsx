@@ -293,45 +293,53 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
     }
 
     let cancelled = false;
+    let gestureCleanup: (() => void) | null = null;
+
+    const detachGestureUnlock = () => {
+      if (gestureCleanup) {
+        gestureCleanup();
+        gestureCleanup = null;
+      }
+    };
+
     const tryStart = async () => {
       const started = await controller.start();
       if (!cancelled) {
         setOmActuallyPlaying(started);
       }
+      if (started) {
+        detachGestureUnlock();
+      }
       return started;
     };
 
-    let gestureCleanup: (() => void) | null = null;
-    void tryStart().then((started) => {
-      if (started || cancelled) return;
-      const unlockOnGesture = (event: Event) => {
-        const target = event.target as HTMLElement | null;
-        if (target?.closest?.('[data-om-toggle="true"]')) {
-          return;
-        }
-        void tryStart().then((ok) => {
-          if (ok && gestureCleanup) {
-            gestureCleanup();
-            gestureCleanup = null;
-          }
-        });
-      };
-      const events: Array<keyof WindowEventMap> = [
-        'pointerdown',
-        'pointerup',
-        'touchend',
-        'click',
-        'keydown',
-      ];
-      events.forEach((evt) => window.addEventListener(evt, unlockOnGesture, { passive: true }));
-      gestureCleanup = () => {
-        events.forEach((evt) => window.removeEventListener(evt, unlockOnGesture));
-      };
-    });
+    const unlockOnGesture = (event: Event) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.('[data-om-toggle="true"]')) {
+        return;
+      }
+      void tryStart();
+    };
+
+    // Attach synchronously right on mount so even an immediate first touch/tap unlocks in 0ms
+    const events: Array<keyof WindowEventMap> = [
+      'pointerdown',
+      'pointerup',
+      'touchstart',
+      'touchend',
+      'click',
+      'keydown',
+    ];
+    events.forEach((evt) => window.addEventListener(evt, unlockOnGesture, { passive: true }));
+    gestureCleanup = () => {
+      events.forEach((evt) => window.removeEventListener(evt, unlockOnGesture));
+    };
+
+    void tryStart();
 
     return () => {
       cancelled = true;
-      gestureCleanup?.();
+      detachGestureUnlock();
     };
   }, [omSoundEnabled]);
 
