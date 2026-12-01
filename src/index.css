@@ -19,6 +19,7 @@
 
 html {
   scrollbar-gutter: stable;
+  scroll-behavior: smooth;
 }
 
 * {
@@ -26,6 +27,18 @@ html {
   -webkit-tap-highlight-color: transparent;
   scrollbar-width: thin;
   scrollbar-color: #C7B299 #FAF7F2;
+}
+
+:where(
+  [class~="overflow-auto"],
+  [class~="overflow-scroll"],
+  [class~="overflow-x-auto"],
+  [class~="overflow-x-scroll"],
+  [class~="overflow-y-auto"],
+  [class~="overflow-y-scroll"]
+) {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Prevent blinking text cursor (caret) inside navigation links, header and interactive buttons */
