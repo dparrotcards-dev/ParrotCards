@@ -83,6 +83,7 @@ const HomePage: React.FC = () => {
 
 const HomeGateLayout: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { isAuthenticated, loading: authLoading } = useAuth();
   const [hasCompletedSankalp, setHasCompletedSankalp] = React.useState<boolean>(() =>
     isSankalpLocallyCompleted(),
@@ -157,6 +158,7 @@ const HomeGateLayout: React.FC = () => {
         onProceedToLanding={() => {
           markSankalpLocallyCompleted();
           setHasCompletedSankalp(true);
+          navigate('/home', { replace: true });
         }}
       />
     );
