@@ -315,7 +315,7 @@ export const SankalpMantraStep: React.FC<SankalpMantraStepProps> = ({
       <div
         tabIndex={0}
         aria-label={copy.mantraBoxAria}
-        className="sankalp-mantra-scroll max-h-[205px] overflow-y-auto rounded-xl border border-white/75 bg-white/25 p-3.5 text-[13.5px] leading-[1.85] text-[#1F1008] shadow-[inset_0_1px_6px_rgba(74,40,18,0.08)] backdrop-blur-md sm:max-h-[230px] sm:p-5 sm:text-[14.5px]"
+        className="sankalp-mantra-scroll max-h-[205px] overflow-y-auto rounded-xl border border-white/75 bg-white/25 p-3.5 text-[13.5px] leading-[1.85] text-[#1F1008] shadow-[inset_0_1px_6px_rgba(74,40,18,0.08)] backdrop-blur-md sm:max-h-[160px] sm:p-5 sm:text-[14.5px]"
       >
         <div className="space-y-2.5">
           {paragraphs.map((segments, pIdx) => (

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -144,7 +144,7 @@ const MandalaCornerWatermark: React.FC<{ side: 'left' | 'right' }> = ({ side }) 
   </svg>
 );
 
-const TempleLotusOmCrest: React.FC = () => (
+const TempleLotusOmCrest: React.FC<{ logoRef: React.Ref<HTMLImageElement> }> = ({ logoRef }) => (
   <div className="pointer-events-none relative z-30 flex items-center justify-center">
     {/* Radiant sunburst beams emanating directly from behind the Om logo */}
     <div
@@ -162,6 +162,7 @@ const TempleLotusOmCrest: React.FC = () => (
       className="absolute h-28 w-28 rounded-full bg-[#FFF0A8]/85 blur-xl sm:h-32 sm:w-32"
     />
     <img
+      ref={logoRef}
       src="/parrot-cards-om-logo.png"
       alt=""
       aria-hidden="true"
@@ -169,6 +170,9 @@ const TempleLotusOmCrest: React.FC = () => (
     />
   </div>
 );
+
+const SANKALP_BACKGROUND_SIZE = { width: 1365, height: 768 };
+const SANKALP_SUN_CENTER = { x: 686, y: 137 };
 
 const ARCH_CLIP_POLYGON =
   'polygon(0% 100%, 0.4% 84%, 1.2% 72%, 2.5% 63%, 4% 60%, 11.7% 60%, 17% 55%, 22.5% 42%, 26.5% 32%, 30.3% 31%, 35% 30%, 39.3% 16%, 44.5% 4%, 50% 1.5%, 55.5% 4%, 60.7% 16%, 65% 30%, 69.7% 31%, 73.5% 32%, 77.5% 42%, 83% 55%, 88.3% 60%, 96% 60%, 97.5% 63%, 98.8% 72%, 99.6% 84%, 100% 100%)';
@@ -285,6 +289,9 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
   const [paidReceipt, setPaidReceipt] = useState<VerifySankalpPaymentResponse | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
   const detailStepBoxRef = useRef<HTMLDivElement>(null);
+  const registrationCardRef = useRef<HTMLElement>(null);
+  const omCrestLogoRef = useRef<HTMLImageElement>(null);
+  const backgroundImageRef = useRef<HTMLDivElement>(null);
 
   const { isAuthenticated, user, logout } = useAuth();
   const [quickLoginOpen, setQuickLoginOpen] = useState(false);
@@ -293,6 +300,55 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
   const [omSoundEnabled, setOmSoundEnabled] = useState(true);
   const [omActuallyPlaying, setOmActuallyPlaying] = useState(false);
   const omAmbienceRef = useRef<OmAmbienceController | null>(null);
+
+  useLayoutEffect(() => {
+    const card = registrationCardRef.current;
+    const logo = omCrestLogoRef.current;
+    const background = backgroundImageRef.current;
+    if (!card || !logo || !background) return;
+
+    let appliedTop = 0;
+    let appliedLeft = 0;
+    let frame = 0;
+    const alignLogoWithSun = () => {
+      const bounds = background.getBoundingClientRect();
+      const scale = Math.max(
+        bounds.width / SANKALP_BACKGROUND_SIZE.width,
+        bounds.height / SANKALP_BACKGROUND_SIZE.height,
+      );
+      const sunCenterX =
+        bounds.left + bounds.width / 2 +
+        (SANKALP_SUN_CENTER.x - SANKALP_BACKGROUND_SIZE.width / 2) * scale;
+      const sunCenterY =
+        bounds.top + bounds.height / 2 +
+        (SANKALP_SUN_CENTER.y - SANKALP_BACKGROUND_SIZE.height / 2) * scale;
+      const logoBounds = logo.getBoundingClientRect();
+      const logoCenterX = logoBounds.left + logoBounds.width / 2;
+      const logoCenterY = logoBounds.top + logoBounds.height / 2;
+      appliedLeft += sunCenterX - logoCenterX;
+      appliedTop += sunCenterY - logoCenterY;
+      card.style.left = `${appliedLeft}px`;
+      card.style.top = `${appliedTop}px`;
+    };
+    const scheduleAlignment = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(alignLogoWithSun);
+    };
+
+    const resizeObserver = new ResizeObserver(scheduleAlignment);
+    resizeObserver.observe(card);
+    resizeObserver.observe(background);
+    window.addEventListener('resize', scheduleAlignment);
+    alignLogoWithSun();
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', scheduleAlignment);
+      card.style.left = '';
+      card.style.top = '';
+    };
+  }, []);
 
   useEffect(() => {
     const controller = createOmAmbience();
@@ -525,6 +581,7 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
     <div className="sankalp-registration-page relative flex min-h-[100dvh] w-full flex-col items-center justify-start overflow-x-hidden bg-[#E6D4B8] px-3 pb-8 pt-[106px] font-devanagari text-[#3A2416] sm:justify-center sm:px-6 sm:pb-10 sm:pt-12">
       {/* Temple sunrise backdrop (identical desktop artwork across all viewports) */}
       <div
+        ref={backgroundImageRef}
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 bg-[url('/sankalp_mandir_sunrise_bg.png')] bg-cover bg-center bg-no-repeat"
       />
@@ -611,13 +668,14 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
 
       {/* Central Crystal Frosted-Glass Temple-Arch Card */}
       <main
+        ref={registrationCardRef}
         className={`sankalp-registration-card relative z-10 mt-1 w-full max-w-[680px] sm:mt-8 ${
           currentStep === 2 ? 'sankalp-registration-card--mantra' : ''
         }`}
       >
         {/* Crown Lotus Om Seal */}
         <div className="-mb-7 flex justify-center sm:-mb-11">
-          <TempleLotusOmCrest />
+          <TempleLotusOmCrest logoRef={omCrestLogoRef} />
         </div>
 
         {/* Ornate Temple Archway Top Edge */}
@@ -654,16 +712,9 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
               </h1>
               <ScrollSwirl flip className="hidden h-4 w-9 sm:block" />
             </div>
-            {currentStep !== 1 && (
+            {currentStep === 3 && (
               <p className="mx-auto mt-1.5 max-w-lg text-[12.5px] font-medium leading-snug text-[#3A2112] drop-shadow-[0_1px_0_rgba(255,255,255,0.55)] sm:mt-2 sm:text-[15px] sm:leading-relaxed">
-                {currentStep === 2 ? (
-                  <>
-                    {copy.step2SubtitleLine1}
-                    <br className="hidden sm:inline" /> {copy.step2SubtitleLine2}
-                  </>
-                ) : (
-                  <>{copy.step3SubtitleLine1}</>
-                )}
+                {copy.step3SubtitleLine1}
               </p>
             )}
 
@@ -1083,9 +1134,9 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
                   {detailStepIndex === 0 && <ScrollSwirl flip className="hidden h-4 w-9 sm:block" />}
                 </div>
 
-                <p className="mt-4 flex items-center justify-center gap-1.5 text-[11.5px] font-medium text-[#4A301B] sm:text-[13px]">
-                  <Info aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#8A541C]" />
-                  <span>{copy.footerNote}</span>
+                <p className="mx-auto mt-4 flex max-w-lg items-start justify-center gap-1.5 text-[11.5px] font-medium text-[#4A301B] sm:text-[13px]">
+                  <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8A541C]" />
+                  <span className="text-center">{copy.footerNote}</span>
                 </p>
               </div>
             </form>
