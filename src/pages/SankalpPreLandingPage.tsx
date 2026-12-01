@@ -643,21 +643,18 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
               </h1>
               <ScrollSwirl flip className="hidden h-4 w-9 sm:block" />
             </div>
-            <p className="mx-auto mt-1.5 max-w-lg text-[12.5px] font-medium leading-snug text-[#3A2112] drop-shadow-[0_1px_0_rgba(255,255,255,0.55)] sm:mt-2 sm:text-[15px] sm:leading-relaxed">
-              {currentStep === 1 ? (
-                <>
-                  {copy.step1SubtitleLine1}
-                  <br className="hidden sm:inline" /> {copy.step1SubtitleLine2}
-                </>
-              ) : currentStep === 2 ? (
-                <>
-                  {copy.step2SubtitleLine1}
-                  <br className="hidden sm:inline" /> {copy.step2SubtitleLine2}
-                </>
-              ) : (
-                <>{copy.step3SubtitleLine1}</>
-              )}
-            </p>
+            {currentStep !== 1 && (
+              <p className="mx-auto mt-1.5 max-w-lg text-[12.5px] font-medium leading-snug text-[#3A2112] drop-shadow-[0_1px_0_rgba(255,255,255,0.55)] sm:mt-2 sm:text-[15px] sm:leading-relaxed">
+                {currentStep === 2 ? (
+                  <>
+                    {copy.step2SubtitleLine1}
+                    <br className="hidden sm:inline" /> {copy.step2SubtitleLine2}
+                  </>
+                ) : (
+                  <>{copy.step3SubtitleLine1}</>
+                )}
+              </p>
+            )}
 
             {currentStep === 1 && !isAuthenticated && (
               <div className="mt-2.5 flex justify-center">
