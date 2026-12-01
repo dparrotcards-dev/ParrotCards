@@ -35,6 +35,9 @@ export const SANKALP_COPY = {
     stateInputPlaceholder: 'Enter State / Province',
     cityLabel: 'City / Town',
     cityPlaceholder: 'Enter your city or town',
+    nextBtn: 'Next',
+    backBtn: 'Back',
+    questionProgress: (current: number, total: number) => `Step ${current} of ${total}`,
     proceedBtn: 'Proceed',
     footerNote: 'These details are included solely for mentioning your name and residence in your Sankalp.',
     errors: {
@@ -136,6 +139,9 @@ export const SANKALP_COPY = {
     stateInputPlaceholder: 'राज्य / प्रांत लिखें',
     cityLabel: 'नगर / शहर',
     cityPlaceholder: 'अपना नगर / शहर लिखें',
+    nextBtn: 'आगे',
+    backBtn: 'पीछे',
+    questionProgress: (current: number, total: number) => `प्रश्न ${current} / ${total}`,
     proceedBtn: 'आगे बढ़ें',
     footerNote: 'यह जानकारी आपके संकल्प में आपके नाम और निवास स्थान के उल्लेख हेतु ली जा रही है।',
     errors: {

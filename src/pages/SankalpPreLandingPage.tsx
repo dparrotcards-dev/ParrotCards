@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   Building2,
   Check,
@@ -17,10 +18,8 @@ import {
 } from 'lucide-react';
 import { createOmAmbience, OmAmbienceController } from '../utils/omAmbience';
 import {
-  COMMON_GOTRAS,
   GENDER_OPTIONS,
   INDIAN_STATES_AND_UTS,
-  resolveOptionLabel,
   SANKALP_COUNTRIES,
   SANKALP_LANG_STORAGE_KEY,
   SANKALP_STEP1_STORAGE_KEY,
@@ -151,10 +150,10 @@ const TempleLotusOmCrest: React.FC = () => (
       className="absolute h-24 w-24 rounded-full bg-[#FFE28A]/55 blur-xl sm:h-28 sm:w-28"
     />
     <img
-      src="/sankalp_om_crest.png"
+      src="/parrot-cards-om-logo.png"
       alt=""
       aria-hidden="true"
-      className="relative h-[76px] w-[76px] object-contain drop-shadow-[0_6px_16px_rgba(120,66,15,0.3)] sm:h-[92px] sm:w-[92px]"
+      className="relative h-[68px] w-[68px] rounded-full object-contain drop-shadow-[0_6px_16px_rgba(120,66,15,0.3)] sm:h-[82px] sm:w-[82px]"
     />
   </div>
 );
@@ -267,12 +266,12 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
 }) => {
   const [lang, setLang] = useState<SankalpLanguage>(() => loadSavedLanguage());
   const [currentStep, setCurrentStep] = useState<SankalpStepNumber>(1);
+  const [detailStepIndex, setDetailStepIndex] = useState<number>(0);
   const [formData, setFormData] = useState<SankalpStep1Data>(() => loadSavedStep1());
   const [savedRecording, setSavedRecording] = useState<SankalpRecordingResult | null>(null);
   const [paidReceipt, setPaidReceipt] = useState<VerifySankalpPaymentResponse | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
-  const [gotraOpen, setGotraOpen] = useState(false);
-  const gotraBoxRef = useRef<HTMLDivElement>(null);
+  const detailStepBoxRef = useRef<HTMLDivElement>(null);
 
   const { isAuthenticated } = useAuth();
   const [quickLoginOpen, setQuickLoginOpen] = useState(false);
@@ -398,31 +397,6 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
     };
   }, [savedRecording]);
 
-  const filteredGotras = useMemo(() => {
-    const q = formData.gotra.trim().toLowerCase();
-    if (!q) return COMMON_GOTRAS;
-    return COMMON_GOTRAS.filter(
-      (g) => g.en.toLowerCase().includes(q) || g.hi.toLowerCase().includes(q),
-    );
-  }, [formData.gotra]);
-
-  useEffect(() => {
-    const handleOutsideClick = (event: MouseEvent) => {
-      if (gotraBoxRef.current && !gotraBoxRef.current.contains(event.target as Node)) {
-        setGotraOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setGotraOpen(false);
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
-
   const updateField = <K extends keyof SankalpStep1Data>(field: K, value: SankalpStep1Data[K]) => {
     setFormData((prev) => ({
       ...prev,
@@ -434,23 +408,35 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
     }
   };
 
+  const TOTAL_DETAIL_STEPS = 6;
+
+  const focusActiveDetailInput = () => {
+    window.requestAnimationFrame(() => {
+      const target = detailStepBoxRef.current?.querySelector<HTMLElement>(
+        'input:not([type="radio"]), select',
+      );
+      target?.focus();
+    });
+  };
+
+  const goToDetailStep = (nextIndex: number) => {
+    setDetailStepIndex(Math.max(0, Math.min(TOTAL_DETAIL_STEPS - 1, nextIndex)));
+    focusActiveDetailInput();
+  };
+
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     const nextErrors: FormErrors = {};
 
-    if (!formData.fullName.trim()) {
+    if (detailStepIndex === 0 && !formData.fullName.trim()) {
       nextErrors.fullName = copy.errors.fullName;
-    }
-    if (!formData.fatherName.trim()) {
+    } else if (detailStepIndex === 1 && !formData.fatherName.trim()) {
       nextErrors.fatherName = copy.errors.fatherName;
-    }
-    if (!formData.country.trim()) {
+    } else if (detailStepIndex === 3 && !formData.country.trim()) {
       nextErrors.country = copy.errors.country;
-    }
-    if (!formData.state.trim()) {
+    } else if (detailStepIndex === 4 && !formData.state.trim()) {
       nextErrors.state = formData.country === 'भारत' ? copy.errors.stateSelect : copy.errors.stateInput;
-    }
-    if (!formData.city.trim()) {
+    } else if (detailStepIndex === 5 && !formData.city.trim()) {
       nextErrors.city = copy.errors.city;
     }
 
@@ -459,11 +445,16 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
       return;
     }
 
+    if (detailStepIndex < TOTAL_DETAIL_STEPS - 1) {
+      goToDetailStep(detailStepIndex + 1);
+      return;
+    }
+
     const cleaned: SankalpStep1Data = {
       fullName: formData.fullName.trim(),
       fatherName: formData.fatherName.trim(),
       gender: formData.gender,
-      gotra: formData.gotra.trim(),
+      gotra: '',
       country: formData.country.trim(),
       state: formData.state.trim(),
       city: formData.city.trim(),
@@ -772,332 +763,300 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
               />
             </div>
           ) : (
-            /* Step 1 Form */
-          <form onSubmit={handleSubmit} noValidate className="relative z-10 space-y-3.5 sm:space-y-4">
-            {/* Section 1: Personal Details */}
-            <div>
-              <SectionHeaderLine
-                icon={<LotusEmblem className="h-4 w-6 shrink-0" />}
-                title={copy.personalDetailsHeading}
-              />
+            /* Step 1 Form — One Question at a Time */
+            <form onSubmit={handleSubmit} noValidate className="relative z-10 mx-auto max-w-md space-y-5 pt-1">
+              {/* Section Heading + Sub-step Progress */}
+              <div>
+                <SectionHeaderLine
+                  icon={
+                    detailStepIndex < 3 ? (
+                      <LotusEmblem className="h-4 w-6 shrink-0" />
+                    ) : (
+                      <MapPin aria-hidden="true" className="h-4 w-4 text-[#A06020]" strokeWidth={2} />
+                    )
+                  }
+                  title={detailStepIndex < 3 ? copy.personalDetailsHeading : copy.residenceHeading}
+                />
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-                {/* Full Name */}
-                <div>
-                  <label
-                    htmlFor="sankalp-full-name"
-                    className="mb-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-[#3D2012] sm:text-[13px]"
-                  >
-                    <User aria-hidden="true" className="h-3.5 w-3.5 text-[#8A541C]" />
-                    <span>
-                      {copy.fullNameLabel} <span className="text-[#B83222]">*</span>
-                    </span>
-                  </label>
-                  <input
-                    id="sankalp-full-name"
-                    type="text"
-                    required
-                    value={formData.fullName}
-                    onChange={(e) => updateField('fullName', e.target.value)}
-                    placeholder={copy.fullNamePlaceholder}
-                    aria-invalid={Boolean(errors.fullName)}
-                    className={getGlassInputClass(Boolean(errors.fullName))}
-                  />
-                  {errors.fullName && (
-                    <p role="alert" className="mt-1 text-xs text-[#A33728]">
-                      {errors.fullName}
-                    </p>
-                  )}
-                </div>
-
-                {/* Father's Name */}
-                <div>
-                  <label
-                    htmlFor="sankalp-father-name"
-                    className="mb-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-[#3D2012] sm:text-[13px]"
-                  >
-                    <UserRound aria-hidden="true" className="h-3.5 w-3.5 text-[#8A541C]" />
-                    <span>
-                      {copy.fatherNameLabel} <span className="text-[#B83222]">*</span>
-                    </span>
-                  </label>
-                  <input
-                    id="sankalp-father-name"
-                    type="text"
-                    required
-                    value={formData.fatherName}
-                    onChange={(e) => updateField('fatherName', e.target.value)}
-                    placeholder={copy.fatherNamePlaceholder}
-                    aria-invalid={Boolean(errors.fatherName)}
-                    className={getGlassInputClass(Boolean(errors.fatherName))}
-                  />
-                  {errors.fatherName && (
-                    <p role="alert" className="mt-1 text-xs text-[#A33728]">
-                      {errors.fatherName}
-                    </p>
-                  )}
-                </div>
-
-                {/* Gender */}
-                <div>
-                  <span className="mb-1.5 flex items-center gap-1.5 text-[12.5px] font-semibold text-[#3D2012] sm:text-[13px]">
-                    <GenderIcon />
-                    <span>
-                      {copy.genderLabel} <span className="text-[#B83222]">*</span>
-                    </span>
-                  </span>
-                  <div role="radiogroup" aria-label={copy.genderLabel} className="flex flex-wrap items-center gap-5 pt-0.5">
-                    {GENDER_OPTIONS.map((option) => {
-                      const checked = formData.gender === option.value;
-                      return (
-                        <label
-                          key={option.value}
-                          className="inline-flex cursor-pointer items-center gap-2 text-sm text-[#382012]"
-                        >
-                          <input
-                            type="radio"
-                            name="sankalp-gender"
-                            value={option.value}
-                            checked={checked}
-                            onChange={() => updateField('gender', option.value)}
-                            className="sr-only"
-                          />
-                          <span
-                            aria-hidden="true"
-                            className={`flex h-4 w-4 items-center justify-center rounded-full border transition ${
-                              checked
-                                ? 'border-[#6B1A0D] bg-white/75'
-                                : 'border-[#7A5428] bg-white/25'
-                            }`}
-                          >
-                            {checked && <span className="h-2 w-2 rounded-full bg-[#6B1A0D]" />}
-                          </span>
-                          <span className={checked ? 'font-semibold text-[#4D1409]' : 'font-medium'}>
-                            {option[lang]}
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Gotra (Optional) */}
-                <div ref={gotraBoxRef} className="relative">
-                  <label
-                    htmlFor="sankalp-gotra"
-                    className="mb-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-[#3D2012] sm:text-[13px]"
-                  >
-                    <LotusEmblem className="h-3.5 w-4 shrink-0" />
-                    <span>{copy.gotraLabel}</span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="sankalp-gotra"
-                      type="text"
-                      value={resolveOptionLabel(COMMON_GOTRAS, formData.gotra, lang) || formData.gotra}
-                      onFocus={() => setGotraOpen(true)}
-                      onChange={(e) => {
-                        updateField('gotra', e.target.value);
-                        setGotraOpen(true);
-                      }}
-                      placeholder={copy.gotraPlaceholder}
-                      autoComplete="off"
-                      role="combobox"
-                      aria-expanded={gotraOpen}
-                      aria-controls="sankalp-gotra-listbox"
-                      className={getGlassInputClass(false, 'pl-3 pr-9')}
-                    />
-                    <button
-                      type="button"
-                      tabIndex={-1}
-                      aria-label={copy.gotraListAria}
-                      onClick={() => setGotraOpen((open) => !open)}
-                      className="absolute inset-y-0 right-0 flex items-center px-2.5 text-[#7D5830] hover:text-[#4D1409]"
-                    >
-                      <ChevronDown
-                        aria-hidden="true"
-                        className={`h-4 w-4 transition-transform ${gotraOpen ? 'rotate-180' : ''}`}
+                <div className="mb-3 flex items-center justify-between text-[11.5px] font-semibold text-[#6D3B16]">
+                  <span>{copy.questionProgress(detailStepIndex + 1, TOTAL_DETAIL_STEPS)}</span>
+                  <div className="flex items-center gap-1" aria-hidden="true">
+                    {Array.from({ length: TOTAL_DETAIL_STEPS }, (_, idx) => (
+                      <span
+                        key={idx}
+                        className={`h-1.5 rounded-full transition-all ${
+                          idx === detailStepIndex
+                            ? 'w-5 bg-[#6B1A0D]'
+                            : idx < detailStepIndex
+                              ? 'w-2 bg-[#A06020]/75'
+                              : 'w-2 bg-white/60'
+                        }`}
                       />
-                    </button>
+                    ))}
                   </div>
-
-                  {gotraOpen && (
-                    <ul
-                      id="sankalp-gotra-listbox"
-                      role="listbox"
-                      className="absolute z-30 mt-1 max-h-44 w-full overflow-y-auto rounded-lg border border-white/80 bg-[#FFFDF8]/95 py-1 shadow-lg backdrop-blur-md"
-                    >
-                      {filteredGotras.length > 0 ? (
-                        filteredGotras.map((gotra) => (
-                          <li key={gotra.value}>
-                            <button
-                              type="button"
-                              role="option"
-                              aria-selected={formData.gotra === gotra.value || formData.gotra === gotra.en}
-                              onClick={() => {
-                                updateField('gotra', gotra[lang]);
-                                setGotraOpen(false);
-                              }}
-                              className="w-full px-3 py-1.5 text-left text-sm text-[#3D2212] transition hover:bg-[#F5E6CD]"
-                            >
-                              {gotra[lang]}
-                            </button>
-                          </li>
-                        ))
-                      ) : (
-                        <li className="px-3 py-1.5 text-xs text-[#6E5640]">
-                          {copy.customGotraHint(formData.gotra)}
-                        </li>
-                      )}
-                    </ul>
-                  )}
                 </div>
               </div>
-            </div>
 
-            {/* Section 2: Current Residence */}
-            <div className="pt-0.5">
-              <SectionHeaderLine
-                icon={<MapPin aria-hidden="true" className="h-4 w-4 text-[#A06020]" strokeWidth={2} />}
-                title={copy.residenceHeading}
-              />
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-                {/* Country */}
-                <div>
-                  <label
-                    htmlFor="sankalp-country"
-                    className="mb-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-[#3D2012] sm:text-[13px]"
-                  >
-                    <Globe aria-hidden="true" className="h-3.5 w-3.5 text-[#8A541C]" />
-                    <span>
-                      {copy.countryLabel} <span className="text-[#B83222]">*</span>
-                    </span>
-                  </label>
-                  <div className="relative">
-                    <select
-                      id="sankalp-country"
-                      value={formData.country}
-                      onChange={(e) => updateField('country', e.target.value)}
-                      className={`${getGlassInputClass(false, 'pl-3 pr-8')} appearance-none`}
+              {/* Active Single Question Field */}
+              <div ref={detailStepBoxRef} className="min-h-[88px]">
+                {detailStepIndex === 0 && (
+                  <div>
+                    <label
+                      htmlFor="sankalp-full-name"
+                      className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#3D2012]"
                     >
-                      {SANKALP_COUNTRIES.map((country) => (
-                        <option key={country.value} value={country.value} className="bg-[#FFF8EC] text-[#24130A]">
-                          {country[lang]}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown
-                      aria-hidden="true"
-                      className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4D2A14]"
+                      <User aria-hidden="true" className="h-4 w-4 text-[#8A541C]" />
+                      <span>
+                        {copy.fullNameLabel} <span className="text-[#B83222]">*</span>
+                      </span>
+                    </label>
+                    <input
+                      id="sankalp-full-name"
+                      type="text"
+                      required
+                      value={formData.fullName}
+                      onChange={(e) => updateField('fullName', e.target.value)}
+                      placeholder={copy.fullNamePlaceholder}
+                      aria-invalid={Boolean(errors.fullName)}
+                      className={`${getGlassInputClass(Boolean(errors.fullName), 'px-4')} min-h-11 text-[15px] sm:min-h-11`}
                     />
+                    {errors.fullName && (
+                      <p role="alert" className="mt-1.5 text-xs font-medium text-[#A33728]">
+                        {errors.fullName}
+                      </p>
+                    )}
                   </div>
-                </div>
+                )}
 
-                {/* State */}
-                <div>
-                  <label
-                    htmlFor="sankalp-state"
-                    className="mb-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-[#3D2012] sm:text-[13px]"
-                  >
-                    <Map aria-hidden="true" className="h-3.5 w-3.5 text-[#8A541C]" />
-                    <span>
-                      {copy.stateLabel} <span className="text-[#B83222]">*</span>
+                {detailStepIndex === 1 && (
+                  <div>
+                    <label
+                      htmlFor="sankalp-father-name"
+                      className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#3D2012]"
+                    >
+                      <UserRound aria-hidden="true" className="h-4 w-4 text-[#8A541C]" />
+                      <span>
+                        {copy.fatherNameLabel} <span className="text-[#B83222]">*</span>
+                      </span>
+                    </label>
+                    <input
+                      id="sankalp-father-name"
+                      type="text"
+                      required
+                      value={formData.fatherName}
+                      onChange={(e) => updateField('fatherName', e.target.value)}
+                      placeholder={copy.fatherNamePlaceholder}
+                      aria-invalid={Boolean(errors.fatherName)}
+                      className={`${getGlassInputClass(Boolean(errors.fatherName), 'px-4')} min-h-11 text-[15px] sm:min-h-11`}
+                    />
+                    {errors.fatherName && (
+                      <p role="alert" className="mt-1.5 text-xs font-medium text-[#A33728]">
+                        {errors.fatherName}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {detailStepIndex === 2 && (
+                  <div>
+                    <span className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[#3D2012]">
+                      <GenderIcon />
+                      <span>
+                        {copy.genderLabel} <span className="text-[#B83222]">*</span>
+                      </span>
                     </span>
-                  </label>
-                  {isIndia ? (
+                    <div
+                      role="radiogroup"
+                      aria-label={copy.genderLabel}
+                      className="grid grid-cols-3 gap-2.5 pt-0.5"
+                    >
+                      {GENDER_OPTIONS.map((option) => {
+                        const checked = formData.gender === option.value;
+                        return (
+                          <label
+                            key={option.value}
+                            className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm transition ${
+                              checked
+                                ? 'border-[#6B1A0D] bg-white/55 font-semibold text-[#4D1409] shadow-sm ring-1 ring-[#6B1A0D]/30'
+                                : 'border-white/75 bg-white/20 font-medium text-[#382012] hover:bg-white/35'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="sankalp-gender"
+                              value={option.value}
+                              checked={checked}
+                              onChange={() => updateField('gender', option.value)}
+                              className="sr-only"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition ${
+                                checked ? 'border-[#6B1A0D] bg-white/85' : 'border-[#7A5428] bg-white/30'
+                              }`}
+                            >
+                              {checked && <span className="h-2 w-2 rounded-full bg-[#6B1A0D]" />}
+                            </span>
+                            <span>{option[lang]}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {detailStepIndex === 3 && (
+                  <div>
+                    <label
+                      htmlFor="sankalp-country"
+                      className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#3D2012]"
+                    >
+                      <Globe aria-hidden="true" className="h-4 w-4 text-[#8A541C]" />
+                      <span>
+                        {copy.countryLabel} <span className="text-[#B83222]">*</span>
+                      </span>
+                    </label>
                     <div className="relative">
                       <select
-                        id="sankalp-state"
-                        value={formData.state}
-                        onChange={(e) => updateField('state', e.target.value)}
-                        aria-invalid={Boolean(errors.state)}
-                        className={`${getGlassInputClass(Boolean(errors.state), 'pl-3 pr-8')} appearance-none ${
-                          formData.state ? 'text-[#24130A]' : 'text-[#3A1E0E]/85'
-                        }`}
+                        id="sankalp-country"
+                        value={formData.country}
+                        onChange={(e) => updateField('country', e.target.value)}
+                        className={`${getGlassInputClass(false, 'pl-4 pr-9')} min-h-11 appearance-none text-[15px] sm:min-h-11`}
                       >
-                        <option value="" className="bg-[#FFF8EC] text-[#3A1E0E]">
-                          {copy.stateSelectPlaceholder}
-                        </option>
-                        {INDIAN_STATES_AND_UTS.map((st) => (
-                          <option key={st.value} value={st.value} className="bg-[#FFF8EC] text-[#24130A]">
-                            {st[lang]}
+                        {SANKALP_COUNTRIES.map((country) => (
+                          <option key={country.value} value={country.value} className="bg-[#FFF8EC] text-[#24130A]">
+                            {country[lang]}
                           </option>
                         ))}
                       </select>
                       <ChevronDown
                         aria-hidden="true"
-                        className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4D2A14]"
+                        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4D2A14]"
                       />
                     </div>
-                  ) : (
+                  </div>
+                )}
+
+                {detailStepIndex === 4 && (
+                  <div>
+                    <label
+                      htmlFor="sankalp-state"
+                      className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#3D2012]"
+                    >
+                      <Map aria-hidden="true" className="h-4 w-4 text-[#8A541C]" />
+                      <span>
+                        {copy.stateLabel} <span className="text-[#B83222]">*</span>
+                      </span>
+                    </label>
+                    {isIndia ? (
+                      <div className="relative">
+                        <select
+                          id="sankalp-state"
+                          value={formData.state}
+                          onChange={(e) => updateField('state', e.target.value)}
+                          aria-invalid={Boolean(errors.state)}
+                          className={`${getGlassInputClass(Boolean(errors.state), 'pl-4 pr-9')} min-h-11 appearance-none text-[15px] sm:min-h-11 ${
+                            formData.state ? 'text-[#24130A]' : 'text-[#3A1E0E]/85'
+                          }`}
+                        >
+                          <option value="" className="bg-[#FFF8EC] text-[#3A1E0E]">
+                            {copy.stateSelectPlaceholder}
+                          </option>
+                          {INDIAN_STATES_AND_UTS.map((st) => (
+                            <option key={st.value} value={st.value} className="bg-[#FFF8EC] text-[#24130A]">
+                              {st[lang]}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown
+                          aria-hidden="true"
+                          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4D2A14]"
+                        />
+                      </div>
+                    ) : (
+                      <input
+                        id="sankalp-state"
+                        type="text"
+                        value={formData.state}
+                        onChange={(e) => updateField('state', e.target.value)}
+                        placeholder={copy.stateInputPlaceholder}
+                        aria-invalid={Boolean(errors.state)}
+                        className={`${getGlassInputClass(Boolean(errors.state), 'px-4')} min-h-11 text-[15px] sm:min-h-11`}
+                      />
+                    )}
+                    {errors.state && (
+                      <p role="alert" className="mt-1.5 text-xs font-medium text-[#A33728]">
+                        {errors.state}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {detailStepIndex === 5 && (
+                  <div>
+                    <label
+                      htmlFor="sankalp-city"
+                      className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#3D2012]"
+                    >
+                      <Building2 aria-hidden="true" className="h-4 w-4 text-[#8A541C]" />
+                      <span>
+                        {copy.cityLabel} <span className="text-[#B83222]">*</span>
+                      </span>
+                    </label>
                     <input
-                      id="sankalp-state"
+                      id="sankalp-city"
                       type="text"
-                      value={formData.state}
-                      onChange={(e) => updateField('state', e.target.value)}
-                      placeholder={copy.stateInputPlaceholder}
-                      aria-invalid={Boolean(errors.state)}
-                      className={getGlassInputClass(Boolean(errors.state))}
+                      required
+                      value={formData.city}
+                      onChange={(e) => updateField('city', e.target.value)}
+                      placeholder={copy.cityPlaceholder}
+                      aria-invalid={Boolean(errors.city)}
+                      className={`${getGlassInputClass(Boolean(errors.city), 'px-4')} min-h-11 text-[15px] sm:min-h-11`}
                     />
-                  )}
-                  {errors.state && (
-                    <p role="alert" className="mt-1 text-xs text-[#A33728]">
-                      {errors.state}
-                    </p>
-                  )}
-                </div>
+                    {errors.city && (
+                      <p role="alert" className="mt-1.5 text-xs font-medium text-[#A33728]">
+                        {errors.city}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
 
-                {/* City / Town */}
-                <div>
-                  <label
-                    htmlFor="sankalp-city"
-                    className="mb-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-[#3D2012] sm:text-[13px]"
+              {/* Navigation Buttons & Footnote */}
+              <div className="pt-1 text-center">
+                <div className="flex items-center justify-center gap-3">
+                  {detailStepIndex > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => goToDetailStep(detailStepIndex - 1)}
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-white/80 bg-white/35 px-5 py-2 text-sm font-semibold text-[#4D1409] shadow-sm backdrop-blur-sm transition hover:bg-white/55 sm:min-h-11 sm:px-6"
+                    >
+                      <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+                      <span>{copy.backBtn}</span>
+                    </button>
+                  ) : (
+                    <ScrollSwirl className="hidden h-4 w-9 sm:block" />
+                  )}
+
+                  <button
+                    type="submit"
+                    className="inline-flex min-h-10 min-w-[175px] items-center justify-center gap-2 rounded-full border border-[#DFB870]/85 bg-gradient-to-b from-[#7E2110] to-[#521006] px-8 py-2 text-[15px] font-semibold text-white shadow-[0_8px_22px_rgba(92,20,8,0.34)] transition hover:brightness-110 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6B1A0D] sm:min-h-11 sm:min-w-[210px] sm:py-2.5"
                   >
-                    <Building2 aria-hidden="true" className="h-3.5 w-3.5 text-[#8A541C]" />
                     <span>
-                      {copy.cityLabel} <span className="text-[#B83222]">*</span>
+                      {detailStepIndex < TOTAL_DETAIL_STEPS - 1 ? copy.nextBtn : copy.proceedBtn}
                     </span>
-                  </label>
-                  <input
-                    id="sankalp-city"
-                    type="text"
-                    required
-                    value={formData.city}
-                    onChange={(e) => updateField('city', e.target.value)}
-                    placeholder={copy.cityPlaceholder}
-                    aria-invalid={Boolean(errors.city)}
-                    className={getGlassInputClass(Boolean(errors.city))}
-                  />
-                  {errors.city && (
-                    <p role="alert" className="mt-1 text-xs text-[#A33728]">
-                      {errors.city}
-                    </p>
-                  )}
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </button>
+
+                  {detailStepIndex === 0 && <ScrollSwirl flip className="hidden h-4 w-9 sm:block" />}
                 </div>
-              </div>
-            </div>
 
-            {/* Primary CTA Button & Footnote */}
-            <div className="pt-1.5 text-center sm:pt-2">
-              <div className="inline-flex items-center justify-center gap-3">
-                <ScrollSwirl className="hidden h-4 w-9 sm:block" />
-                <button
-                  type="submit"
-                  className="inline-flex min-h-10 min-w-[225px] items-center justify-center gap-2.5 rounded-full border border-[#DFB870]/85 bg-gradient-to-b from-[#7E2110] to-[#521006] px-10 py-2 text-[15px] font-semibold text-white shadow-[0_8px_22px_rgba(92,20,8,0.34)] transition hover:brightness-110 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6B1A0D] sm:min-h-11 sm:min-w-[235px] sm:py-2.5"
-                >
-                  <span>{copy.proceedBtn}</span>
-                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                </button>
-                <ScrollSwirl flip className="hidden h-4 w-9 sm:block" />
+                <p className="mt-4 flex items-center justify-center gap-1.5 text-[11.5px] font-medium text-[#4A301B] sm:text-[13px]">
+                  <Info aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#8A541C]" />
+                  <span>{copy.footerNote}</span>
+                </p>
               </div>
-
-              <p className="mt-3 flex items-center justify-center gap-1.5 text-[11.5px] font-medium text-[#4A301B] sm:mt-3.5 sm:text-[13px]">
-                <Info aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#8A541C]" />
-                <span>{copy.footerNote}</span>
-              </p>
-            </div>
-          </form>
+            </form>
           )}
         </section>
       </main>
