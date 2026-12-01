@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Sparkles, Mail, Lock, User, ArrowRight, CheckCircle2, KeyRound } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight, CheckCircle2, KeyRound } from 'lucide-react';
 import { GoogleLogin, CredentialResponse } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
@@ -154,18 +154,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
     <div className="flex-1 flex flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#8C6D3B]/30 bg-[#FFFDF9]/85 px-3.5 py-1 text-[11px] font-cinzel font-semibold uppercase tracking-[0.16em] text-[#8C6D3B]">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Welcome to Parrot Cards</span>
-          </div>
           <h1 className="font-serif text-3xl font-bold text-[#1A1817]">
             {isRegister ? 'Welcome — Begin Your Journey' : 'Welcome Back, Seeker'}
           </h1>
-          <p className="font-serif italic text-sm text-[#8C6D3B]">
-            {isRegister
-              ? 'Warm welcome to our sacred sanctuary — create an account to save your natal sky & passes'
-              : 'Welcome to Parrot Cards — sign in to explore your birth sky, personalized deck & daily resonance'}
-          </p>
         </div>
 
         <div className="bg-[#FFFDF9] border border-[#8C6D3B]/30 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">

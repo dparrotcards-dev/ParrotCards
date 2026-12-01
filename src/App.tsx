@@ -88,11 +88,14 @@ const HomeGateLayout: React.FC = () => {
     isSankalpLocallyCompleted(),
   );
   const [checkingRemoteStatus, setCheckingRemoteStatus] = React.useState<boolean>(false);
+  const [unpaidStatusConfirmed, setUnpaidStatusConfirmed] = React.useState<boolean>(false);
+  const hasShownSankalpGateRef = React.useRef<boolean>(false);
 
   React.useEffect(() => {
     const handleLogout = () => {
       clearSankalpLocalStatus();
       setHasCompletedSankalp(false);
+      setUnpaidStatusConfirmed(false);
     };
     window.addEventListener('pc_auth_logout', handleLogout);
     return () => window.removeEventListener('pc_auth_logout', handleLogout);
@@ -101,6 +104,9 @@ const HomeGateLayout: React.FC = () => {
   React.useEffect(() => {
     if (hasCompletedSankalp || authLoading || !isAuthenticated) {
       setCheckingRemoteStatus(false);
+      if (!isAuthenticated) {
+        setUnpaidStatusConfirmed(false);
+      }
       return;
     }
 
@@ -113,6 +119,9 @@ const HomeGateLayout: React.FC = () => {
         if (status?.hasPaid) {
           markSankalpLocallyCompleted();
           setHasCompletedSankalp(true);
+          setUnpaidStatusConfirmed(false);
+        } else {
+          setUnpaidStatusConfirmed(true);
         }
       })
       .catch(() => {
@@ -134,15 +143,17 @@ const HomeGateLayout: React.FC = () => {
     location.pathname,
   );
   if (!isAdminRoute && !isAuthEntryRoute && !hasCompletedSankalp) {
-    if (authLoading || checkingRemoteStatus) {
+    if (!hasShownSankalpGateRef.current && (authLoading || checkingRemoteStatus)) {
       return (
         <div role="status" className="flex min-h-screen items-center justify-center bg-[#FAF7F2] text-sm text-[#6B635B]">
           Loading Parrot Cards…
         </div>
       );
     }
+    hasShownSankalpGateRef.current = true;
     return (
       <SankalpPreLandingPage
+        unpaidStatusConfirmed={unpaidStatusConfirmed}
         onProceedToLanding={() => {
           markSankalpLocallyCompleted();
           setHasCompletedSankalp(true);

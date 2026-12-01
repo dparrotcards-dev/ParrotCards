@@ -40,6 +40,7 @@ import {
 
 interface SankalpPreLandingPageProps {
   onProceedToLanding: (savedData?: SankalpStep1Data) => void;
+  unpaidStatusConfirmed?: boolean;
 }
 
 type SankalpStepNumber = 1 | 2 | 3;
@@ -274,6 +275,7 @@ function loadSavedLanguage(): SankalpLanguage {
 
 export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
   onProceedToLanding,
+  unpaidStatusConfirmed = false,
 }) => {
   const [lang, setLang] = useState<SankalpLanguage>(() => loadSavedLanguage());
   const [currentStep, setCurrentStep] = useState<SankalpStepNumber>(1);
@@ -284,10 +286,10 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
   const [errors, setErrors] = useState<FormErrors>({});
   const detailStepBoxRef = useRef<HTMLDivElement>(null);
 
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user, logout } = useAuth();
   const [quickLoginOpen, setQuickLoginOpen] = useState(false);
   const [checkingQuickLogin, setCheckingQuickLogin] = useState(false);
-  const [quickLoginNotice, setQuickLoginNotice] = useState<string | null>(null);
+  const [quickLoginUnpaid, setQuickLoginUnpaid] = useState(false);
   const [omSoundEnabled, setOmSoundEnabled] = useState(true);
   const [omActuallyPlaying, setOmActuallyPlaying] = useState(false);
   const omAmbienceRef = useRef<OmAmbienceController | null>(null);
@@ -494,7 +496,7 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
   const handleQuickLoginAuthenticated = async () => {
     setQuickLoginOpen(false);
     setCheckingQuickLogin(true);
-    setQuickLoginNotice(null);
+    setQuickLoginUnpaid(false);
     try {
       const status = await sankalpService.getMyStatus();
       if (status?.hasPaid) {
@@ -502,13 +504,20 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
         onProceedToLanding(formData);
         return;
       }
-      setQuickLoginNotice(copy.unpaidAccountNote);
+      setQuickLoginUnpaid(true);
     } catch {
-      setQuickLoginNotice(copy.unpaidAccountNote);
+      setQuickLoginUnpaid(true);
     } finally {
       setCheckingQuickLogin(false);
     }
   };
+
+  const resolvedUnpaidNotice =
+    isAuthenticated && (quickLoginUnpaid || unpaidStatusConfirmed)
+      ? user?.email
+        ? copy.unpaidAccountNoteForEmail(user.email)
+        : copy.unpaidAccountNote
+      : null;
 
   const isIndia = formData.country === 'भारत';
 
@@ -673,13 +682,25 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
                 </button>
               </div>
             )}
-            {quickLoginNotice && currentStep === 1 && (
-              <p
+            {resolvedUnpaidNotice && currentStep === 1 && (
+              <div
                 role="status"
-                className="mx-auto mt-2 max-w-md rounded-lg border border-[#D4B06D]/70 bg-white/50 px-3 py-1.5 text-xs font-medium text-[#54160A]"
+                className="mx-auto mt-2.5 flex max-w-md flex-col items-center gap-1.5 rounded-xl border border-[#D4B06D]/75 bg-white/60 px-3.5 py-2 text-xs font-medium text-[#54160A] shadow-sm backdrop-blur-sm sm:flex-row sm:justify-between sm:text-left"
               >
-                {quickLoginNotice}
-              </p>
+                <span>{resolvedUnpaidNotice}</span>
+                {isAuthenticated && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickLoginUnpaid(false);
+                      void logout().then(() => setQuickLoginOpen(true));
+                    }}
+                    className="shrink-0 rounded-full border border-[#6B1A0D]/30 bg-white/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#5C1709] transition hover:bg-white"
+                  >
+                    {copy.switchAccountBtn}
+                  </button>
+                )}
+              </div>
             )}
           </header>
 
