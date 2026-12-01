@@ -1595,8 +1595,8 @@ select option:checked {
   .sankalp-registration-page {
     padding-right: 0.5rem;
     padding-left: 0.5rem;
-    padding-top: 1rem;
-    padding-bottom: 1rem;
+    padding-top: calc(7.75rem + env(safe-area-inset-top));
+    padding-bottom: 1.5rem;
   }
 
   .sankalp-registration-page [aria-label="Page language"] {

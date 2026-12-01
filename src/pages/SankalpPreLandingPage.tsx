@@ -145,15 +145,26 @@ const MandalaCornerWatermark: React.FC<{ side: 'left' | 'right' }> = ({ side }) 
 
 const TempleLotusOmCrest: React.FC = () => (
   <div className="pointer-events-none relative z-30 flex items-center justify-center">
+    {/* Radiant sunburst beams emanating directly from behind the Om logo */}
     <div
       aria-hidden="true"
-      className="absolute h-24 w-24 rounded-full bg-[#FFE28A]/55 blur-xl sm:h-28 sm:w-28"
+      className="absolute h-44 w-44 rounded-full opacity-75 blur-[2px] sm:h-52 sm:w-52"
+      style={{
+        background:
+          'repeating-conic-gradient(from 0deg, rgba(255,244,194,0.42) 0deg 6deg, rgba(255,220,130,0) 6deg 18deg)',
+        maskImage: 'radial-gradient(circle, rgba(0,0,0,1) 18%, rgba(0,0,0,0) 70%)',
+        WebkitMaskImage: 'radial-gradient(circle, rgba(0,0,0,1) 18%, rgba(0,0,0,0) 70%)',
+      }}
+    />
+    <div
+      aria-hidden="true"
+      className="absolute h-28 w-28 rounded-full bg-[#FFF0A8]/85 blur-xl sm:h-32 sm:w-32"
     />
     <img
       src="/parrot-cards-om-logo.png"
       alt=""
       aria-hidden="true"
-      className="relative h-[68px] w-[68px] rounded-full object-contain drop-shadow-[0_6px_16px_rgba(120,66,15,0.3)] sm:h-[82px] sm:w-[82px]"
+      className="relative h-[70px] w-[70px] rounded-full object-contain drop-shadow-[0_4px_18px_rgba(255,224,130,0.85)] sm:h-[82px] sm:w-[82px]"
     />
   </div>
 );
@@ -502,7 +513,7 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
   const isIndia = formData.country === 'भारत';
 
   return (
-    <div className="sankalp-registration-page relative flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-x-hidden bg-[#E6D4B8] px-3 pb-6 pt-3 font-devanagari text-[#3A2416] sm:px-6 sm:pb-10 sm:pt-12">
+    <div className="sankalp-registration-page relative flex min-h-[100dvh] w-full flex-col items-center justify-start overflow-x-hidden bg-[#E6D4B8] px-3 pb-8 pt-[106px] font-devanagari text-[#3A2416] sm:justify-center sm:px-6 sm:pb-10 sm:pt-12">
       {/* Temple sunrise backdrop (identical desktop artwork across all viewports) */}
       <div
         aria-hidden="true"
@@ -513,8 +524,8 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
         className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#FFF9EC]/5 via-transparent to-[#2D180A]/18"
       />
 
-      {/* Top Bar: unified transparent glass navbar on mobile; split corner pills on sm+ */}
-      <header className="relative z-30 mb-3 flex w-full items-center justify-between gap-2 rounded-full border border-white/75 bg-white/25 px-2.5 py-1.5 shadow-[0_8px_24px_rgba(72,42,14,0.16)] backdrop-blur-md sm:pointer-events-none sm:fixed sm:inset-x-0 sm:top-5 sm:mb-0 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-6 sm:py-0 sm:shadow-none sm:backdrop-blur-none">
+      {/* Top Bar: fixed top glass navbar on mobile; split corner pills on sm+ */}
+      <header className="fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40 flex items-center justify-between gap-2 rounded-full border border-white/75 bg-white/30 px-2.5 py-1.5 shadow-[0_8px_24px_rgba(72,42,14,0.16)] backdrop-blur-md sm:pointer-events-none sm:inset-x-0 sm:top-5 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-6 sm:py-0 sm:shadow-none sm:backdrop-blur-none">
         {/* Left: Website Logo + kp52 Brand */}
         <div className="inline-flex items-center gap-2 pl-0.5 sm:pointer-events-auto sm:rounded-full sm:border sm:border-white/75 sm:bg-white/30 sm:px-3.5 sm:py-1.5 sm:shadow-[0_6px_18px_rgba(72,42,14,0.16)] sm:backdrop-blur-md">
           <img
