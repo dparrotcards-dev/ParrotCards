@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Headphones, Mic, RotateCcw, Square } from 'lucide-react';
-import { buildPersonalizedSankalpParagraphs, SankalpLanguage, SankalpStep1Data } from '../../data/sankalpLocations';
+import { ArrowLeft, ArrowRight, CheckCircle2, Headphones, Mic, RotateCcw, Square } from 'lucide-react';
+import { SankalpLanguage, SankalpStep1Data, SankalpTextSegment } from '../../data/sankalpLocations';
 import { getSankalpCopy } from '../../data/sankalpCopy';
 
 export interface SankalpRecordingResult {
@@ -21,6 +21,30 @@ interface SankalpMantraStepProps {
 const STATIC_WAVE_BARS = [
   16, 26, 20, 42, 68, 36, 54, 82, 44, 64, 30, 48, 22, 18, 12,
 ];
+
+function buildRamRakshaResonanceParagraphs(fullName: string): SankalpTextSegment[][] {
+  const name = fullName.trim() || '[Your Name]';
+
+  return [
+    [
+      { text: 'I, ' },
+      { text: name, highlight: true },
+      { text: ', willingly join the Ram Raksha Resonance (RRR) from this moment, with full awareness and sincere intention.' },
+    ],
+    [
+      { text: 'I offer this Sankalp in the spirit of my ancestors and bloodline, carrying forward their blessings and my own intention to participate in this collective journey.' },
+    ],
+    [
+      { text: 'I call upon Bal Consciousness to resonate within me, guiding my thoughts, words, and actions towards courage, clarity, and compassion.' },
+    ],
+    [
+      { text: 'With this Sankalp, I align myself with the collective intention of KP52.in and begin my journey of Ram Raksha Resonance.' },
+    ],
+    [
+      { text: 'I make this declaration freely, with awareness of its meaning and commitment to its spirit.' },
+    ],
+  ];
+}
 
 function pickSupportedAudioMimeType(): string {
   if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
@@ -51,8 +75,8 @@ export const SankalpMantraStep: React.FC<SankalpMantraStepProps> = ({
   const copy = getSankalpCopy(lang).mantra;
 
   const paragraphs = useMemo(
-    () => buildPersonalizedSankalpParagraphs(step1Data, 'hi'),
-    [step1Data],
+    () => buildRamRakshaResonanceParagraphs(step1Data.fullName),
+    [step1Data.fullName],
   );
 
   const [status, setStatus] = useState<'idle' | 'recording' | 'recorded'>(() =>
@@ -313,8 +337,8 @@ export const SankalpMantraStep: React.FC<SankalpMantraStepProps> = ({
         </div>
       </div>
 
-      {/* 3-Item Guidance Strip */}
-      <div className="sankalp-guidance-strip grid grid-cols-1 gap-2 rounded-lg border border-white/75 bg-white/20 px-3 py-2.5 text-[11.5px] font-medium text-[#2A150B] backdrop-blur-sm sm:grid-cols-3 sm:items-center sm:text-center sm:text-xs">
+      {/* Recording guidance */}
+      <div className="sankalp-guidance-strip grid grid-cols-1 gap-2 rounded-lg border border-white/75 bg-white/20 px-3 py-2.5 text-[11.5px] font-medium text-[#2A150B] backdrop-blur-sm sm:grid-cols-2 sm:items-center sm:text-center sm:text-xs">
         <div className="flex items-center gap-2 sm:justify-center">
           <Headphones aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#8A5A24]" />
           <span>{copy.tip1}</span>
@@ -322,10 +346,6 @@ export const SankalpMantraStep: React.FC<SankalpMantraStepProps> = ({
         <div className="flex items-center gap-2 sm:justify-center">
           <Mic aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#8A5A24]" />
           <span>{copy.tip2}</span>
-        </div>
-        <div className="flex items-center gap-2 sm:justify-center">
-          <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#8A5A24]" />
-          <span>{copy.tip3}</span>
         </div>
       </div>
 
