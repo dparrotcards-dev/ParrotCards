@@ -21,7 +21,6 @@ import {
   GENDER_OPTIONS,
   INDIAN_STATES_AND_UTS,
   resolveOptionLabel,
-  SANKALP_COMPLETED_STORAGE_KEY,
   SANKALP_COUNTRIES,
   SANKALP_LANG_STORAGE_KEY,
   SANKALP_STEP1_STORAGE_KEY,
@@ -32,7 +31,10 @@ import {
 import { getSankalpCopy } from '../data/sankalpCopy';
 import { SankalpMantraStep, SankalpRecordingResult } from '../components/sankalp/SankalpMantraStep';
 import { SankalpPaymentStep } from '../components/sankalp/SankalpPaymentStep';
-import { VerifySankalpPaymentResponse } from '../services/sankalpService';
+import {
+  markSankalpLocallyCompleted,
+  VerifySankalpPaymentResponse,
+} from '../services/sankalpService';
 
 interface SankalpPreLandingPageProps {
   onProceedToLanding: (savedData?: SankalpStep1Data) => void;
@@ -476,11 +478,7 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
   };
 
   const handleFinishToLanding = () => {
-    try {
-      window.sessionStorage.setItem(SANKALP_COMPLETED_STORAGE_KEY, '1');
-    } catch {
-      // Ignore storage failures
-    }
+    markSankalpLocallyCompleted();
     onProceedToLanding(formData);
   };
 
@@ -719,7 +717,10 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
                 recording={savedRecording}
                 paidReceipt={paidReceipt}
                 onBackToStep2={() => setCurrentStep(2)}
-                onPaymentSuccess={(receipt) => setPaidReceipt(receipt)}
+                onPaymentSuccess={(receipt) => {
+                  markSankalpLocallyCompleted();
+                  setPaidReceipt(receipt);
+                }}
                 onEnterWebsite={handleFinishToLanding}
               />
             </div>

@@ -10,7 +10,11 @@ import { deckService } from './services/deckService';
 import { IBirthProfile } from './types';
 
 import { SeoManager } from './components/SeoManager';
-import { SANKALP_COMPLETED_STORAGE_KEY } from './data/sankalpLocations';
+import {
+  isSankalpLocallyCompleted,
+  markSankalpLocallyCompleted,
+  sankalpService,
+} from './services/sankalpService';
 
 const SankalpPreLandingPage = lazy(() =>
   import('./pages/SankalpPreLandingPage').then((m) => ({ default: m.SankalpPreLandingPage })),
@@ -78,19 +82,59 @@ const HomePage: React.FC = () => {
 
 const HomeGateLayout: React.FC = () => {
   const location = useLocation();
-  const [hasCompletedSankalp, setHasCompletedSankalp] = React.useState<boolean>(() => {
-    try {
-      return window.sessionStorage.getItem(SANKALP_COMPLETED_STORAGE_KEY) === '1';
-    } catch {
-      return false;
+  const { isAuthenticated, loading: authLoading } = useAuth();
+  const [hasCompletedSankalp, setHasCompletedSankalp] = React.useState<boolean>(() =>
+    isSankalpLocallyCompleted(),
+  );
+  const [checkingRemoteStatus, setCheckingRemoteStatus] = React.useState<boolean>(false);
+
+  React.useEffect(() => {
+    if (hasCompletedSankalp || authLoading || !isAuthenticated) {
+      setCheckingRemoteStatus(false);
+      return;
     }
-  });
+
+    let cancelled = false;
+    setCheckingRemoteStatus(true);
+    sankalpService
+      .getMyStatus()
+      .then((status) => {
+        if (cancelled) return;
+        if (status?.hasPaid) {
+          markSankalpLocallyCompleted();
+          setHasCompletedSankalp(true);
+        }
+      })
+      .catch(() => {
+        // Fallback cleanly to local gate if offline
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setCheckingRemoteStatus(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hasCompletedSankalp, authLoading, isAuthenticated]);
 
   const isAdminRoute = location.pathname.startsWith('/admin');
-  if (!isAdminRoute && !hasCompletedSankalp) {
+  const isAuthEntryRoute = ['/login', '/register', '/forgot-password', '/reset-password'].includes(
+    location.pathname,
+  );
+  if (!isAdminRoute && !isAuthEntryRoute && !hasCompletedSankalp) {
+    if (authLoading || checkingRemoteStatus) {
+      return (
+        <div role="status" className="flex min-h-screen items-center justify-center bg-[#FAF7F2] text-sm text-[#6B635B]">
+          Loading Parrot Cards…
+        </div>
+      );
+    }
     return (
       <SankalpPreLandingPage
         onProceedToLanding={() => {
+          markSankalpLocallyCompleted();
           setHasCompletedSankalp(true);
         }}
       />

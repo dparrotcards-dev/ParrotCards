@@ -1,6 +1,30 @@
 import { api } from './api';
-import { SankalpStep1Data } from '../data/sankalpLocations';
+import { SANKALP_COMPLETED_STORAGE_KEY, SankalpStep1Data } from '../data/sankalpLocations';
 import { SankalpRecordingResult } from '../components/sankalp/SankalpMantraStep';
+
+export function isSankalpLocallyCompleted(): boolean {
+  try {
+    return (
+      window.localStorage.getItem(SANKALP_COMPLETED_STORAGE_KEY) === '1' ||
+      window.sessionStorage.getItem(SANKALP_COMPLETED_STORAGE_KEY) === '1'
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function markSankalpLocallyCompleted(): void {
+  try {
+    window.localStorage.setItem(SANKALP_COMPLETED_STORAGE_KEY, '1');
+  } catch {
+    // Ignore storage failures
+  }
+  try {
+    window.sessionStorage.setItem(SANKALP_COMPLETED_STORAGE_KEY, '1');
+  } catch {
+    // Ignore storage failures
+  }
+}
 
 export interface CreateSankalpOrderResponse {
   sankalpId: string;
@@ -40,6 +64,11 @@ export const sankalpService = {
     await api.post('/sankalp/recording', form, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
+  },
+
+  async getMyStatus(): Promise<{ hasPaid: boolean; paidAt?: string | null }> {
+    const res = await api.get('/sankalp/status');
+    return res.data.data;
   },
 
   async verifyPayment(payload: {

@@ -9,7 +9,6 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Sparkles,
   X,
 } from 'lucide-react';
 import {
@@ -575,10 +574,7 @@ export const ResonancePlayer = React.forwardRef<ResonancePlayerHandle, Resonance
           <div className="order-2 min-w-0 md:order-1 md:pr-6">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="font-cinzel text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#9A783D]">
-                  Resonance / Daily Session
-                </p>
-                <h2 className="mt-1 break-words font-cormorant text-[22px] font-bold leading-snug text-[#2A2118] sm:text-[26px]">
+                <h2 className="break-words font-cormorant text-[22px] font-bold leading-snug text-[#2A2118] sm:text-[26px]">
                   {recording.title}
                 </h2>
               </div>
@@ -1061,17 +1057,9 @@ export const DailyResonancePage: React.FC = () => {
     <div className="relative z-[1] flex-1 px-4 pb-10 pt-7 sm:px-6 sm:pt-11 lg:px-8">
       <main className="mx-auto w-full max-w-4xl">
         <header className="mb-7 text-center sm:mb-9">
-          <div className="flex items-center justify-center gap-3 font-cinzel text-[10px] font-bold uppercase tracking-[0.32em] text-[#8C6D3B] sm:text-xs">
-            <Sparkles aria-hidden="true" className="h-4 w-4" />
-            <span>Resonance / Daily Session</span>
-            <Sparkles aria-hidden="true" className="h-4 w-4" />
-          </div>
-          <h1 className="mt-3 font-cormorant text-4xl font-bold text-[#2A1D14] sm:text-5xl">
+          <h1 className="font-cormorant text-4xl font-bold text-[#2A1D14] sm:text-5xl">
             Shadow Discharge
           </h1>
-          <p className="mt-2 font-cormorant text-lg italic text-[#716553] sm:text-xl">
-            Your voice. Your shadows. Your release.
-          </p>
         </header>
 
         {loading || (isAuthenticated && historyLoading) ? (
