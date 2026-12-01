@@ -26,7 +26,21 @@ export function markSankalpLocallyCompleted(): void {
   }
 }
 
+export function clearSankalpLocalStatus(): void {
+  try {
+    window.localStorage.removeItem(SANKALP_COMPLETED_STORAGE_KEY);
+  } catch {
+    // Ignore storage failures
+  }
+  try {
+    window.sessionStorage.removeItem(SANKALP_COMPLETED_STORAGE_KEY);
+  } catch {
+    // Ignore storage failures
+  }
+}
+
 export interface CreateSankalpOrderResponse {
+  alreadyPaid?: boolean;
   sankalpId: string;
   orderId: string;
   razorpayOrderId: string;
@@ -34,6 +48,7 @@ export interface CreateSankalpOrderResponse {
   amountRupees: number;
   currency: string;
   razorpayKeyId: string;
+  paidAt?: string;
 }
 
 export interface VerifySankalpPaymentResponse {

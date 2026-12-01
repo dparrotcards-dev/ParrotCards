@@ -31,8 +31,11 @@ import {
 import { getSankalpCopy } from '../data/sankalpCopy';
 import { SankalpMantraStep, SankalpRecordingResult } from '../components/sankalp/SankalpMantraStep';
 import { SankalpPaymentStep } from '../components/sankalp/SankalpPaymentStep';
+import { SankalpAuthModal } from '../components/sankalp/SankalpAuthModal';
+import { useAuth } from '../context/AuthContext';
 import {
   markSankalpLocallyCompleted,
+  sankalpService,
   VerifySankalpPaymentResponse,
 } from '../services/sankalpService';
 
@@ -271,6 +274,10 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
   const [gotraOpen, setGotraOpen] = useState(false);
   const gotraBoxRef = useRef<HTMLDivElement>(null);
 
+  const { isAuthenticated } = useAuth();
+  const [quickLoginOpen, setQuickLoginOpen] = useState(false);
+  const [checkingQuickLogin, setCheckingQuickLogin] = useState(false);
+  const [quickLoginNotice, setQuickLoginNotice] = useState<string | null>(null);
   const [omSoundEnabled, setOmSoundEnabled] = useState(true);
   const [omActuallyPlaying, setOmActuallyPlaying] = useState(false);
   const omAmbienceRef = useRef<OmAmbienceController | null>(null);
@@ -482,6 +489,25 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
     onProceedToLanding(formData);
   };
 
+  const handleQuickLoginAuthenticated = async () => {
+    setQuickLoginOpen(false);
+    setCheckingQuickLogin(true);
+    setQuickLoginNotice(null);
+    try {
+      const status = await sankalpService.getMyStatus();
+      if (status?.hasPaid) {
+        markSankalpLocallyCompleted();
+        onProceedToLanding(formData);
+        return;
+      }
+      setQuickLoginNotice(copy.unpaidAccountNote);
+    } catch {
+      setQuickLoginNotice(copy.unpaidAccountNote);
+    } finally {
+      setCheckingQuickLogin(false);
+    }
+  };
+
   const isIndia = formData.country === 'भारत';
 
   return (
@@ -632,6 +658,30 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
                 <>{copy.step3SubtitleLine1}</>
               )}
             </p>
+
+            {currentStep === 1 && !isAuthenticated && (
+              <div className="mt-2.5 flex justify-center">
+                <button
+                  type="button"
+                  disabled={checkingQuickLogin}
+                  onClick={() => setQuickLoginOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/35 px-3.5 py-1 text-[11.5px] font-semibold text-[#5C1709] shadow-sm backdrop-blur-sm transition hover:bg-white/55 disabled:opacity-60 sm:text-xs"
+                >
+                  <span>
+                    {checkingQuickLogin ? copy.checkingPaidStatus : copy.returningUserLoginBtn}
+                  </span>
+                  <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+            {quickLoginNotice && currentStep === 1 && (
+              <p
+                role="status"
+                className="mx-auto mt-2 max-w-md rounded-lg border border-[#D4B06D]/70 bg-white/50 px-3 py-1.5 text-xs font-medium text-[#54160A]"
+              >
+                {quickLoginNotice}
+              </p>
+            )}
           </header>
 
           {/* 3-Step Icon Progress Stepper */}
@@ -1054,6 +1104,13 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
           )}
         </section>
       </main>
+
+      <SankalpAuthModal
+        open={quickLoginOpen}
+        onClose={() => setQuickLoginOpen(false)}
+        onAuthenticated={() => void handleQuickLoginAuthenticated()}
+        ariaLabel="Returning user sign in"
+      />
     </div>
   );
 };

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { googleLogout } from '@react-oauth/google';
 import { IUser } from '../types';
 import { authService } from '../services/authService';
+import { clearSankalpLocalStatus } from '../services/sankalpService';
 
 interface AuthContextType {
   user: IUser | null;
@@ -100,6 +101,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.removeItem('pc_deck');
       localStorage.removeItem('pc_cards');
       localStorage.removeItem('pc_profile');
+      clearSankalpLocalStatus();
       window.dispatchEvent(new Event('pc_auth_logout'));
     }
   };

@@ -11,6 +11,7 @@ import { IBirthProfile } from './types';
 
 import { SeoManager } from './components/SeoManager';
 import {
+  clearSankalpLocalStatus,
   isSankalpLocallyCompleted,
   markSankalpLocallyCompleted,
   sankalpService,
@@ -87,6 +88,15 @@ const HomeGateLayout: React.FC = () => {
     isSankalpLocallyCompleted(),
   );
   const [checkingRemoteStatus, setCheckingRemoteStatus] = React.useState<boolean>(false);
+
+  React.useEffect(() => {
+    const handleLogout = () => {
+      clearSankalpLocalStatus();
+      setHasCompletedSankalp(false);
+    };
+    window.addEventListener('pc_auth_logout', handleLogout);
+    return () => window.removeEventListener('pc_auth_logout', handleLogout);
+  }, []);
 
   React.useEffect(() => {
     if (hasCompletedSankalp || authLoading || !isAuthenticated) {

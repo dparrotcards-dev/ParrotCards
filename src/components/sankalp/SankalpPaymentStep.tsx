@@ -1,5 +1,4 @@
 import React, { useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,7 +8,6 @@ import {
   RotateCcw,
   ShieldCheck,
   Sparkles,
-  X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -20,10 +18,14 @@ import {
   SankalpStep1Data,
 } from '../../data/sankalpLocations';
 import { getSankalpCopy } from '../../data/sankalpCopy';
-import { AuthPage } from '../../pages/AuthPage';
+import { SankalpAuthModal } from './SankalpAuthModal';
 import { SankalpRecordingResult } from './SankalpMantraStep';
 import { paymentService } from '../../services/paymentService';
-import { sankalpService, VerifySankalpPaymentResponse } from '../../services/sankalpService';
+import {
+  markSankalpLocallyCompleted,
+  sankalpService,
+  VerifySankalpPaymentResponse,
+} from '../../services/sankalpService';
 
 interface SankalpPaymentStepProps {
   lang: SankalpLanguage;
@@ -106,6 +108,13 @@ export const SankalpPaymentStep: React.FC<SankalpPaymentStepProps> = ({
         paymentService.loadRazorpayScript(),
       ]);
 
+      if (orderData.alreadyPaid) {
+        markSankalpLocallyCompleted();
+        setProcessing(false);
+        onEnterWebsite();
+        return;
+      }
+
       if (!scriptLoaded || !window.Razorpay) {
         throw new Error(copy.errGatewayLoad);
       }
@@ -168,8 +177,21 @@ export const SankalpPaymentStep: React.FC<SankalpPaymentStepProps> = ({
     void handlePayOneRupee();
   };
 
-  const handleAuthenticated = () => {
+  const handleAuthenticated = async () => {
     setShowLogin(false);
+    setProcessing(true);
+    try {
+      const status = await sankalpService.getMyStatus();
+      if (status?.hasPaid) {
+        markSankalpLocallyCompleted();
+        setProcessing(false);
+        onEnterWebsite();
+        return;
+      }
+    } catch {
+      // Proceed to ₹1 check cleanly if status fetch fails
+    }
+    setProcessing(false);
     void handlePayOneRupee();
   };
 
@@ -302,28 +324,12 @@ export const SankalpPaymentStep: React.FC<SankalpPaymentStepProps> = ({
         </p>
       )}
 
-      {showLogin &&
-        createPortal(
-          <div className="fixed inset-0 z-[100] overflow-y-auto bg-black/60 p-4 backdrop-blur-sm">
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-label="Sign in or register before payment"
-              className="relative mx-auto my-4 w-full max-w-lg rounded-3xl bg-[#FFFDF9] shadow-2xl"
-            >
-              <button
-                type="button"
-                onClick={() => setShowLogin(false)}
-                aria-label="Close sign in"
-                className="absolute right-3 top-3 z-10 rounded-full bg-[#F2ECE1] p-2 text-[#54160A] transition hover:bg-[#EAE2D5]"
-              >
-                <X aria-hidden="true" className="h-4 w-4" />
-              </button>
-              <AuthPage onAuthenticated={handleAuthenticated} />
-            </section>
-          </div>,
-          document.body,
-        )}
+      <SankalpAuthModal
+        open={showLogin}
+        onClose={() => setShowLogin(false)}
+        onAuthenticated={() => void handleAuthenticated()}
+        ariaLabel="Sign in or register before payment"
+      />
 
       {/* Bottom Navigation & ₹1 Payment CTA */}
       <div className="flex flex-col-reverse items-center justify-between gap-3 pt-1 sm:flex-row">
