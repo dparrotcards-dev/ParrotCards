@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
-  Compass,
   LocateFixed,
   MapPin,
   Navigation,
@@ -15,27 +14,10 @@ import { SacredCompassDial } from '../components/SacredCompassDial';
 import {
   calculateBearingDegrees,
   calculateDistanceKm,
-  formatCoordinatePair,
   formatDistanceLabel,
   getCardinalDirection,
   shortestAngleDelta,
 } from '../utils/compassMath';
-
-const ROMAN_NUMERALS = [
-  'I',
-  'II',
-  'III',
-  'IV',
-  'V',
-  'VI',
-  'VII',
-  'VIII',
-  'IX',
-  'X',
-  'XI',
-  'XII',
-  'XIII',
-] as const;
 
 const ALIGNMENT_ENTER_DEGREES = 6;
 const ALIGNMENT_EXIT_DEGREES = 13;
@@ -280,14 +262,12 @@ export const JyotirlingaCompassPage: React.FC = () => {
     };
   }, [activeMetrics, deviceHeading, isExactAligned, isLiveCompassActive]);
 
-  const selectedRoman = ROMAN_NUMERALS[selectedShrine.order - 1] || String(selectedShrine.order);
-
   return (
-    <div className="relative z-[1] flex-1 px-4 pb-10 pt-6 sm:px-6 sm:pt-10 lg:px-8">
-      <div className="mx-auto w-full max-w-5xl space-y-7 sm:space-y-9">
+    <div className="relative z-[1] flex min-h-0 flex-1 flex-col justify-start overflow-visible px-3 pt-4 pb-2 sm:px-6 lg:block lg:px-8 lg:pb-10 lg:pt-10">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-2 sm:gap-4 lg:block lg:space-y-9">
         {/* Header */}
-        <header className="text-center">
-          <h1 className="font-cormorant text-4xl font-bold text-[#2A1D14] sm:text-5xl">
+        <header className="shrink-0 text-center">
+          <h1 className="font-cormorant text-[22px] font-bold leading-tight text-[#2A1D14] sm:text-4xl lg:text-5xl">
             Find Your Sacred Direction
           </h1>
         </header>
@@ -295,9 +275,64 @@ export const JyotirlingaCompassPage: React.FC = () => {
         {/* Primary Interactive Compass Card */}
         <section
           aria-label="Jyotirlinga directional compass"
-          className="overflow-hidden rounded-[24px] border border-[#DFCEAF] bg-[#FFFDF9]/95 p-5 shadow-[0_14px_40px_rgba(54,39,22,0.08)] sm:p-7 lg:p-8"
+          className="overflow-hidden rounded-[20px] border border-[#DFCEAF] bg-[#FFFDF9]/95 p-3 shadow-[0_14px_40px_rgba(54,39,22,0.08)] sm:rounded-[24px] sm:p-6 lg:p-8"
         >
-          <div className="grid items-center gap-7 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-10">
+          {/* Top Bar: Location / Shrine Selector + GPS Trigger (always visible at top without scrolling) */}
+          <div className="mb-2.5 flex flex-col gap-2 border-b border-[#EFE4D1] pb-2.5 sm:mb-4 sm:flex-row sm:items-center sm:justify-between sm:pb-4 lg:mb-6">
+            <div className="flex min-w-0 items-center justify-between gap-2 sm:block">
+              <div className="min-w-0">
+                <h2 className="mt-1 truncate font-cormorant text-xl font-bold text-[#2A1D14] sm:text-3xl">
+                  {selectedShrine.name}
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={requestLocation}
+                className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-[#BFA472] bg-[#FAF4EA] px-3 font-cinzel text-[9.5px] font-bold uppercase tracking-wider text-[#6B4F22] transition hover:bg-[#EFE4D3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6D3B] sm:hidden"
+              >
+                <RefreshCw
+                  aria-hidden="true"
+                  className={`h-3 w-3 ${locationStatus === 'requesting' ? 'animate-spin' : ''}`}
+                />
+                {coordinates ? 'GPS On' : 'Use GPS'}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="min-w-0 flex-1 sm:w-64 sm:flex-none">
+                <label htmlFor="jyotirlinga-selector" className="sr-only">
+                  Select Shrine Location
+                </label>
+                <select
+                  id="jyotirlinga-selector"
+                  value={selectedId}
+                  onChange={(event) => setSelectedId(event.target.value)}
+                  className="min-h-9 w-full rounded-xl border border-[#DFCEAF] bg-[#FAF7F2] px-3 py-1.5 text-xs font-medium text-[#2A1D14] outline-none transition focus:border-[#9A783D] focus:ring-2 focus:ring-[#9A783D]/20 sm:min-h-10 sm:text-sm"
+                >
+                  {JYOTIRLINGA_SHRINES.map((shrine) => (
+                    <option key={shrine.id} value={shrine.id}>
+                      {shrine.order}. {shrine.name} ({shrine.state})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={requestLocation}
+                className="hidden min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-[#BFA472] bg-[#FAF4EA] px-4 font-cinzel text-[10.5px] font-bold uppercase tracking-wider text-[#6B4F22] transition hover:bg-[#EFE4D3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6D3B] sm:inline-flex"
+              >
+                <RefreshCw
+                  aria-hidden="true"
+                  className={`h-3.5 w-3.5 ${locationStatus === 'requesting' ? 'animate-spin' : ''}`}
+                />
+                {coordinates ? 'Refresh GPS' : 'Use My Location'}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid items-center gap-3 sm:gap-5 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-10">
             {/* Left: Circular Compass Dial & Sensor Trigger */}
             <div className="flex flex-col items-center">
               <SacredCompassDial
@@ -309,7 +344,7 @@ export const JyotirlingaCompassPage: React.FC = () => {
               />
 
               {isLiveCompassActive && deviceHeading !== null && (
-                <p className="mt-2 font-cinzel text-[11px] font-semibold tracking-wider tabular-nums text-[#7C5F2C]">
+                <p className="mt-1 font-cinzel text-[10.5px] font-semibold tracking-wider tabular-nums text-[#7C5F2C] sm:mt-2 sm:text-[11px]">
                   Facing {Math.round(deviceHeading)}° {getCardinalDirection(deviceHeading).short}
                 </p>
               )}
@@ -321,135 +356,104 @@ export const JyotirlingaCompassPage: React.FC = () => {
                     unlockSacredAudioContext(audioCtxRef);
                     void requestCompassPermission();
                   }}
-                  className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#A57E38] to-[#8D692A] px-5 font-cinzel text-[11px] font-bold uppercase tracking-[0.12em] text-white shadow-[0_4px_14px_rgba(141,105,42,0.24)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6D3B]"
+                  className="mt-2 inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#A57E38] to-[#8D692A] px-4 font-cinzel text-[10.5px] font-bold uppercase tracking-[0.11em] text-white shadow-[0_4px_14px_rgba(141,105,42,0.24)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6D3B] sm:mt-4 sm:min-h-10 sm:px-5 sm:text-[11px]"
                 >
-                  <Smartphone aria-hidden="true" className="h-4 w-4" />
+                  <Smartphone aria-hidden="true" className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   Enable Live Compass
                 </button>
               )}
 
               {isLiveCompassActive && vibrateBlockedByGesture && (
-                <p className="mt-2.5 max-w-xs text-center text-[11px] leading-snug text-[#7D6542]">
+                <p className="mt-1.5 max-w-xs text-center text-[10.5px] leading-snug text-[#7D6542] sm:mt-2.5 sm:text-[11px]">
                   Tap once anywhere on screen to enable alignment vibration.
                 </p>
               )}
 
               {isLiveCompassActive && !supportsVibration && (
-                <p className="mt-2.5 max-w-xs text-center text-[11px] leading-snug text-[#7D6542]">
+                <p className="hidden max-w-xs text-center text-[11px] leading-snug text-[#7D6542] lg:mt-2.5 lg:block">
                   iPhone Safari does not allow websites to vibrate — golden lock + subtle chime will cue you on alignment.
                 </p>
               )}
 
               {isUncalibrated && isLiveCompassActive && (
-                <p className="mt-3 max-w-xs text-center text-xs text-[#7D6542]">
-                  Compass accuracy is low — move your phone gently in a figure-eight motion to calibrate.
+                <p className="mt-1.5 max-w-xs text-center text-[10.5px] text-[#7D6542] sm:mt-3 sm:text-xs">
+                  Move phone gently in a figure-8 to calibrate compass.
                 </p>
               )}
             </div>
 
-            {/* Right: Shrine Selector, Bearing, Distance, GPS & Sensor Status */}
-            <div className="min-w-0 space-y-5">
-              {/* Quick Shrine Dropdown & Epithet */}
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D5B8] bg-[#FAF2E4] px-3 py-1 font-cinzel text-[10px] font-bold uppercase tracking-[0.16em] text-[#8C6D3B]">
-                    Shrine {selectedRoman} of XIII
-                  </span>
-                  <h2 className="mt-2 font-cormorant text-3xl font-bold text-[#2A1D14] sm:text-4xl">
-                    {selectedShrine.name}
-                  </h2>
-                  <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-[#6B5D4D]">
-                    <MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-[#9A783D]" />
-                    <span>
-                      {selectedShrine.city}, {selectedShrine.state}
-                    </span>
-                  </p>
-                </div>
+            {/* Right: Shrine Details, Direction & Distance (no coordinates) */}
+            <div className="min-w-0 space-y-2.5 sm:space-y-4 lg:space-y-5">
+              <p className="hidden items-center gap-1.5 text-sm text-[#6B5D4D] lg:flex">
+                <MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-[#9A783D]" />
+                <span>
+                  {selectedShrine.city}, {selectedShrine.state}
+                </span>
+              </p>
 
-                <div className="w-full shrink-0 sm:w-56">
-                  <label
-                    htmlFor="jyotirlinga-selector"
-                    className="mb-1 block font-cinzel text-[10px] font-bold uppercase tracking-[0.14em] text-[#7D6D5B]"
-                  >
-                    Select Shrine
-                  </label>
-                  <select
-                    id="jyotirlinga-selector"
-                    value={selectedId}
-                    onChange={(event) => setSelectedId(event.target.value)}
-                    className="min-h-10 w-full rounded-xl border border-[#DFCEAF] bg-[#FAF7F2] px-3 py-2 text-sm font-medium text-[#2A1D14] outline-none transition focus:border-[#9A783D] focus:ring-2 focus:ring-[#9A783D]/20"
-                  >
-                    {JYOTIRLINGA_SHRINES.map((shrine) => (
-                      <option key={shrine.id} value={shrine.id}>
-                        {shrine.order}. {shrine.name} ({shrine.state})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <p className="text-sm leading-relaxed text-[#5E5245]">{selectedShrine.sacredNote}</p>
+              <p className="hidden text-sm leading-relaxed text-[#5E5245] lg:block">
+                {selectedShrine.sacredNote}
+              </p>
 
               {/* Telemetry Metrics (Direction & Distance) */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3">
                 <div
-                  className={`rounded-2xl border p-4 transition-colors duration-300 ${
+                  className={`rounded-xl border p-2.5 transition-colors duration-300 sm:rounded-2xl sm:p-4 ${
                     turnGuidance.aligned && isLiveCompassActive && activeMetrics
                       ? 'border-[#C99436] bg-gradient-to-br from-[#FFFDF7] to-[#FAF0DA] shadow-[0_6px_20px_rgba(184,137,55,0.16)]'
                       : 'border-[#E8DEC9] bg-[#FAF5EB]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="flex items-center gap-1.5 font-cinzel text-[10px] font-bold uppercase tracking-[0.15em] text-[#8C6D3B]">
-                      <Navigation aria-hidden="true" className="h-3.5 w-3.5" />
-                      True-North Direction
+                  <div className="flex items-center justify-between gap-1.5">
+                    <p className="flex items-center gap-1 font-cinzel text-[9px] font-bold uppercase tracking-[0.12em] text-[#8C6D3B] sm:gap-1.5 sm:text-[10px] sm:tracking-[0.15em]">
+                      <Navigation aria-hidden="true" className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                      <span>Direction</span>
                     </p>
                     {turnGuidance.aligned && isLiveCompassActive && activeMetrics && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#8C6D3B] px-2 py-0.5 font-cinzel text-[9px] font-bold uppercase tracking-wider text-white">
-                        <CheckCircle2 aria-hidden="true" className="h-3 w-3" />
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-[#8C6D3B] px-1.5 py-0.5 font-cinzel text-[8px] font-bold uppercase tracking-wider text-white sm:px-2 sm:text-[9px]">
+                        <CheckCircle2 aria-hidden="true" className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                         Locked
                       </span>
                     )}
                   </div>
                   {activeMetrics ? (
                     <>
-                      <p className="mt-1.5 font-cormorant text-3xl font-bold tabular-nums text-[#2A1D14]">
+                      <p className="mt-1 font-cormorant text-xl font-bold tabular-nums text-[#2A1D14] sm:mt-1.5 sm:text-3xl">
                         {Math.round(activeMetrics.bearingDegrees)}° {activeMetrics.cardinal.short}
                       </p>
-                      <p className="mt-0.5 text-xs text-[#6B5D4D]">
-                        {activeMetrics.cardinal.full}
-                        {turnGuidance.label ? ` · ${turnGuidance.label}` : ''}
+                      <p className="truncate text-[10.5px] text-[#6B5D4D] sm:mt-0.5 sm:text-xs">
+                        {turnGuidance.label || activeMetrics.cardinal.full}
                       </p>
                     </>
                   ) : (
                     <>
-                      <p className="mt-1.5 font-cormorant text-2xl font-bold text-[#6E6152]">—°</p>
-                      <p className="mt-0.5 text-xs text-[#7D6E5D]">
-                        Waiting for your location
+                      <p className="mt-1 font-cormorant text-lg font-bold text-[#6E6152] sm:mt-1.5 sm:text-2xl">—°</p>
+                      <p className="truncate text-[10.5px] text-[#7D6E5D] sm:mt-0.5 sm:text-xs">
+                        Allow GPS location
                       </p>
                     </>
                   )}
                 </div>
 
-                <div className="rounded-2xl border border-[#E8DEC9] bg-[#FAF5EB] p-4">
-                  <p className="flex items-center gap-1.5 font-cinzel text-[10px] font-bold uppercase tracking-[0.15em] text-[#8C6D3B]">
-                    <LocateFixed aria-hidden="true" className="h-3.5 w-3.5" />
-                    Straight-Line Distance
+                <div className="rounded-xl border border-[#E8DEC9] bg-[#FAF5EB] p-2.5 sm:rounded-2xl sm:p-4">
+                  <p className="flex items-center gap-1 font-cinzel text-[9px] font-bold uppercase tracking-[0.12em] text-[#8C6D3B] sm:gap-1.5 sm:text-[10px] sm:tracking-[0.15em]">
+                    <LocateFixed aria-hidden="true" className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                    <span>Distance</span>
                   </p>
                   {activeMetrics ? (
                     <>
-                      <p className="mt-1.5 font-cormorant text-3xl font-bold tabular-nums text-[#2A1D14]">
+                      <p className="mt-1 font-cormorant text-xl font-bold tabular-nums text-[#2A1D14] sm:mt-1.5 sm:text-3xl">
                         {formatDistanceLabel(activeMetrics.distanceKm)}
                       </p>
-                      <p className="mt-0.5 text-xs tabular-nums text-[#6B5D4D]">
-                        Shrine: {formatCoordinatePair(selectedShrine.latitude, selectedShrine.longitude)}
+                      <p className="truncate text-[10.5px] text-[#6B5D4D] sm:mt-0.5 sm:text-xs">
+                        {selectedShrine.city}, {selectedShrine.state}
                       </p>
                     </>
                   ) : (
                     <>
-                      <p className="mt-1.5 font-cormorant text-2xl font-bold text-[#6E6152]">— km</p>
-                      <p className="mt-0.5 text-xs tabular-nums text-[#7D6E5D]">
-                        Shrine: {formatCoordinatePair(selectedShrine.latitude, selectedShrine.longitude)}
+                      <p className="mt-1 font-cormorant text-lg font-bold text-[#6E6152] sm:mt-1.5 sm:text-2xl">— km</p>
+                      <p className="truncate text-[10.5px] text-[#7D6E5D] sm:mt-0.5 sm:text-xs">
+                        {selectedShrine.city}, {selectedShrine.state}
                       </p>
                     </>
                   )}
@@ -460,7 +464,7 @@ export const JyotirlingaCompassPage: React.FC = () => {
                 <div
                   role="status"
                   aria-live="polite"
-                  className="flex items-center gap-2.5 rounded-2xl border border-[#C99436]/55 bg-[#FBF1DA] px-4 py-2.5 text-xs font-medium text-[#5F4112]"
+                  className="hidden items-center gap-2.5 rounded-2xl border border-[#C99436]/55 bg-[#FBF1DA] px-4 py-2.5 text-xs font-medium text-[#5F4112] lg:flex"
                 >
                   <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[#9A7026]" />
                   <span>
@@ -469,59 +473,28 @@ export const JyotirlingaCompassPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Location Coordinates & Refresh Controls */}
-              <div className="rounded-2xl border border-[#EAE0CF] bg-[#FFFDF9] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-cinzel text-[10px] font-bold uppercase tracking-[0.14em] text-[#7D6D5B]">
-                      Your Location
-                    </p>
-                    {coordinates ? (
-                      <p className="mt-0.5 text-xs font-medium tabular-nums text-[#3D3125]">
-                        {formatCoordinatePair(coordinates.latitude, coordinates.longitude)}
-                        {coordinates.accuracyMeters !== null ? ` (±${coordinates.accuracyMeters} m)` : ''}
-                      </p>
-                    ) : (
-                      <p className="mt-0.5 text-xs text-[#6E6152]">
-                        {locationStatus === 'requesting'
-                          ? 'Requesting GPS coordinates…'
-                          : 'Location permission needed to measure bearing & distance.'}
-                      </p>
-                    )}
-                  </div>
+              {(locationError || sensorMessage) && (
+                <div className="space-y-1.5">
+                  {locationError && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-xl border border-[#E5C9A8] bg-[#FDF6EA] px-3 py-1.5 text-[11px] leading-snug text-[#6E4720] sm:py-2 sm:text-xs"
+                    >
+                      <ShieldAlert aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9A6828] sm:h-4 sm:w-4" />
+                      <span>{locationError}</span>
+                    </div>
+                  )}
 
-                  <button
-                    type="button"
-                    onClick={requestLocation}
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#BFA472] bg-[#FAF4EA] px-4 font-cinzel text-[10.5px] font-bold uppercase tracking-wider text-[#6B4F22] transition hover:bg-[#EFE4D3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6D3B]"
-                  >
-                    <RefreshCw
-                      aria-hidden="true"
-                      className={`h-3.5 w-3.5 ${locationStatus === 'requesting' ? 'animate-spin' : ''}`}
-                    />
-                    {coordinates ? 'Refresh GPS' : 'Use My Location'}
-                  </button>
+                  {sensorMessage && (
+                    <p className="hidden text-xs leading-relaxed text-[#6D5F4E] lg:block">{sensorMessage}</p>
+                  )}
                 </div>
-
-                {locationError && (
-                  <div
-                    role="alert"
-                    className="mt-3 flex items-start gap-2 rounded-xl border border-[#E5C9A8] bg-[#FDF6EA] px-3 py-2 text-xs leading-relaxed text-[#6E4720]"
-                  >
-                    <ShieldAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#9A6828]" />
-                    <span>{locationError}</span>
-                  </div>
-                )}
-
-                {sensorMessage && (
-                  <p className="mt-2.5 text-xs leading-relaxed text-[#6D5F4E]">{sensorMessage}</p>
-                )}
-              </div>
+              )}
             </div>
           </div>
         </section>
 
-        <p className="mx-auto max-w-2xl text-center text-xs leading-relaxed text-[#7E7264]">
+        <p className="mx-auto hidden max-w-2xl text-center text-xs leading-relaxed text-[#7E7264] lg:block">
           Displays verified geographical straight-line distance and true-north bearing using your device GPS and compass sensors when supported.
         </p>
       </div>

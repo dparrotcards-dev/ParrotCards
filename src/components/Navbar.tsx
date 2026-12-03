@@ -4,7 +4,6 @@ import {
   Compass,
   Heart,
   Info,
-  Shield,
   ShoppingCart,
   Sparkles,
   Store,
@@ -25,6 +24,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isHome = false, isDeck = false }
   const { entitlements } = useDeck();
   const location = useLocation();
   const [wishlistDrawerOpen, setWishlistDrawerOpen] = React.useState(false);
+  const [currentTime, setCurrentTime] = React.useState(() => Date.now());
 
   // Sync wishlist & cart counts (real-time from localStorage)
   const [wishlistCount, setWishlistCount] = React.useState<number>(() => {
@@ -88,7 +88,25 @@ export const Navbar: React.FC<NavbarProps> = ({ isHome = false, isDeck = false }
     };
   }, []);
 
-  const isPassActive = Boolean(isAuthenticated && entitlements?.isDeckPassActive);
+  const passExpiresAt = entitlements?.deckPassExpiresAt
+    ? new Date(entitlements.deckPassExpiresAt).getTime()
+    : null;
+  const isPassActive = Boolean(
+    isAuthenticated &&
+      entitlements?.isDeckPassActive &&
+      (passExpiresAt === null || !Number.isFinite(passExpiresAt) || passExpiresAt > currentTime)
+  );
+
+  React.useEffect(() => {
+    if (!isPassActive || passExpiresAt === null || !Number.isFinite(passExpiresAt)) return;
+
+    const timeoutId = window.setTimeout(
+      () => setCurrentTime(Date.now()),
+      Math.max(0, passExpiresAt - currentTime)
+    );
+    return () => window.clearTimeout(timeoutId);
+  }, [currentTime, isPassActive, passExpiresAt]);
+
   const isCurrent = (to: string) => {
     if (to === '/deck') return location.pathname === '/deck';
     if (to === '/about') return location.pathname === '/about';
@@ -243,20 +261,8 @@ export const Navbar: React.FC<NavbarProps> = ({ isHome = false, isDeck = false }
             )}
           </Link>
 
-          {/* Mobile Compass, Wishlist & Cart icons (visible on < lg) */}
+          {/* Mobile Wishlist & Cart icons (visible on < lg) */}
           <div className="flex items-center gap-0.5 sm:gap-1.5 lg:hidden">
-            <Link
-              to="/jyotirlinga-compass"
-              title="13 Jyotirlinga Compass"
-              aria-label="13 Jyotirlinga Compass"
-              className={`relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                isCurrent('/jyotirlinga-compass')
-                  ? 'bg-[#8C6D3B]/15 text-[#8C6D3B]'
-                  : 'text-[#9A7130] hover:bg-[#8C6D3B]/10'
-              }`}
-            >
-              <Compass aria-hidden="true" className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px] stroke-[1.8]" />
-            </Link>
             <button
               type="button"
               onClick={() => setWishlistDrawerOpen(true)}
@@ -288,19 +294,17 @@ export const Navbar: React.FC<NavbarProps> = ({ isHome = false, isDeck = false }
           </div>
 
           {/* PREMIUM BUTTON */}
-          <Link
-            to="/pricing"
-            aria-label={isPassActive ? 'Premium Active' : 'Explore Premium'}
-            title={isPassActive ? 'Premium Active' : 'Explore Premium'}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-r from-[#987033] via-[#B3873C] to-[#8E6529] sm:h-auto sm:w-auto sm:px-3.5 sm:py-1.5 font-cinzel text-[11px] font-bold uppercase tracking-[0.05em] text-white shadow-xs transition-all hover:brightness-110 shrink-0"
-          >
-            {isPassActive ? (
-              <Shield aria-hidden="true" className="h-3.5 w-3.5 sm:h-4 sm:w-4 stroke-[1.8] text-white" />
-            ) : (
+          {!isPassActive && (
+            <Link
+              to="/pricing"
+              aria-label="Explore Premium"
+              title="Explore Premium"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-r from-[#987033] via-[#B3873C] to-[#8E6529] sm:h-auto sm:w-auto sm:px-3.5 sm:py-1.5 font-cinzel text-[11px] font-bold uppercase tracking-[0.05em] text-white shadow-xs transition-all hover:brightness-110 shrink-0"
+            >
               <Sparkles aria-hidden="true" className="h-3.5 w-3.5 sm:h-4 sm:w-4 stroke-[1.8] text-white" />
-            )}
-            <span className="hidden whitespace-nowrap sm:inline ml-1.5">Premium</span>
-          </Link>
+              <span className="hidden whitespace-nowrap sm:inline ml-1.5">Premium</span>
+            </Link>
+          )}
 
         </div>
       </div>

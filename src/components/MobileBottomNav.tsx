@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Info, Store, Sun, User as UserIcon } from 'lucide-react';
+import { Compass, Home, Store, Sun, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const MobileBottomNav: React.FC = () => {
@@ -45,26 +45,24 @@ export const MobileBottomNav: React.FC = () => {
             </span>
           </Link>
 
-          {/* 2. ABOUT */}
+          {/* COMPASS */}
           <Link
-            to="/about"
+            to="/jyotirlinga-compass"
+            aria-label="13 Jyotirlinga Compass"
+            aria-current={isCurrent('/jyotirlinga-compass') ? 'page' : undefined}
             className={`flex min-w-0 flex-1 flex-col items-center justify-center py-1 transition-all active:scale-95 ${
-              isCurrent('/about') ? 'text-[#8C6D3B]' : 'text-[#5C4E3D] hover:text-[#1A1817]'
+              isCurrent('/jyotirlinga-compass') ? 'text-[#8C6D3B]' : 'text-[#5C4E3D] hover:text-[#1A1817]'
             }`}
           >
-            <div className="relative">
-              <Info className="h-5 w-5 stroke-[1.8]" />
-            </div>
-            <span
-              className={`mt-1 font-cinzel text-[9px] font-bold uppercase tracking-[0.08em] min-[360px]:text-[10px] ${
-                isCurrent('/about') ? 'text-[#8C6D3B] font-extrabold' : 'text-[#5C4E3D]'
-              }`}
-            >
-              About
+            <Compass className="h-5 w-5 stroke-[1.8]" />
+            <span className={`mt-1 whitespace-nowrap font-cinzel text-[9px] font-bold uppercase tracking-[0.06em] min-[360px]:text-[10px] ${
+              isCurrent('/jyotirlinga-compass') ? 'text-[#8C6D3B] font-extrabold' : 'text-[#5C4E3D]'
+            }`}>
+              Compass
             </span>
           </Link>
 
-          {/* 3. STORE (Floating Golden Action Button in Center) */}
+          {/* STORE (Floating Golden Action Button in Center) */}
           <div className="flex min-w-0 flex-1 justify-center">
             <Link
               to="/cosmic-store"

@@ -9,6 +9,7 @@ export const RootLayout: React.FC = () => {
   const isHome = location.pathname === '/';
   const isDeck = location.pathname === '/deck';
   const isSupport = location.pathname === '/support';
+  const isCompass = location.pathname === '/jyotirlinga-compass';
   const isBirthProfile = location.pathname === '/profile/astronomy';
   const isAdminLogin = location.pathname === '/admin/login';
   const isParchment = isHome || isDeck || isSupport;
@@ -30,6 +31,8 @@ export const RootLayout: React.FC = () => {
           ? 'min-h-[100dvh] lg:min-h-screen overflow-y-auto justify-between'
           : isDeck
           ? 'h-[100dvh] max-h-[100dvh] overflow-hidden justify-between'
+          : isCompass
+          ? 'h-[100dvh] max-h-[100dvh] overflow-hidden lg:h-auto lg:max-h-none lg:min-h-[100dvh] lg:overflow-visible'
           : 'min-h-[100dvh]'
       }`}
       style={bgStyle}

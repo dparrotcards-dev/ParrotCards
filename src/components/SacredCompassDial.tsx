@@ -73,7 +73,7 @@ export const SacredCompassDial: React.FC<SacredCompassDialProps> = ({
   const hasBearing = trueBearing !== null;
 
   return (
-    <div className="relative mx-auto flex w-full max-w-[300px] flex-col items-center sm:max-w-[340px]">
+    <div className="relative mx-auto flex w-full max-w-[215px] min-[380px]:max-w-[235px] flex-col items-center sm:max-w-[310px] lg:max-w-[340px]">
       <div
         role="img"
         aria-label={
@@ -270,7 +270,7 @@ export const SacredCompassDial: React.FC<SacredCompassDialProps> = ({
 
       {/* Mode Indicator Caption */}
       <p
-        className={`mt-3 inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-[11px] font-medium tracking-wide ${
+        className={`mt-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-[10.5px] font-medium tracking-wide sm:mt-3 sm:gap-2 sm:px-3.5 sm:py-1 sm:text-[11px] ${
           isAligned && isLiveCompassActive && hasBearing
             ? 'border-[#C99436]/55 bg-[#FBF1DA] text-[#6D4C17]'
             : 'border-[#E6DCCB] bg-[#FAF4EA] text-[#5F5243]'

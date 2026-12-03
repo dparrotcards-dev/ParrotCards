@@ -8,6 +8,7 @@ import {
   CreditCard,
   Headphones,
   History,
+  Info,
   LayoutGrid,
   LogOut,
   Package,
@@ -191,6 +192,18 @@ export const UserProfilePage: React.FC = () => {
               </Link>
             )
           ))}
+          <Link
+            to="/about"
+            aria-current={location.pathname === '/about' ? 'page' : undefined}
+            className={`flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors lg:hidden ${
+              location.pathname === '/about'
+                ? 'bg-[#76531F] text-white shadow-sm'
+                : 'text-[#514536] hover:bg-[#F3EBDD] hover:text-[#73582D]'
+            }`}
+          >
+            <Info className={`h-4 w-4 shrink-0 ${location.pathname === '/about' ? 'text-[#F7E5C5]' : 'text-[#9A7130]'}`} />
+            <span className="min-w-0 flex-1">About</span>
+          </Link>
         </nav>
 
         <button
