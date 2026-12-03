@@ -268,34 +268,6 @@ export const SacredCompassDial: React.FC<SacredCompassDialProps> = ({
         </div>
       </div>
 
-      {/* Mode Indicator Caption */}
-      <p
-        className={`mt-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-[10.5px] font-medium tracking-wide sm:mt-3 sm:gap-2 sm:px-3.5 sm:py-1 sm:text-[11px] ${
-          isAligned && isLiveCompassActive && hasBearing
-            ? 'border-[#C99436]/55 bg-[#FBF1DA] text-[#6D4C17]'
-            : 'border-[#E6DCCB] bg-[#FAF4EA] text-[#5F5243]'
-        }`}
-      >
-        <span
-          aria-hidden="true"
-          className={`h-2 w-2 rounded-full ${
-            isLiveCompassActive
-              ? isAligned && hasBearing
-                ? 'bg-[#C99436]'
-                : 'bg-[#4E8C5C]'
-              : 'bg-[#9A783D]'
-          }`}
-        />
-        {isLiveCompassActive
-          ? !hasBearing
-            ? 'Live compass active — allow location to aim target needle'
-            : isAligned
-              ? `Exact direction matched — ${shrineName} is straight ahead`
-              : 'Live compass active — rotate device in real time'
-          : !hasBearing
-            ? 'Waiting for geographical location'
-            : 'True-North reference (Top of dial = North)'}
-      </p>
     </div>
   );
 };
