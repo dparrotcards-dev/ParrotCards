@@ -189,7 +189,7 @@ export const AboutPage: React.FC = () => {
             <span className="min-w-0">
               <span className="block text-[10px] font-bold uppercase tracking-wider">Address</span>
               <span className="mt-0.5 block break-words text-xs font-semibold leading-relaxed text-[#1A1817]">
-                First Floor, Plot No. 5, above Arbuda Electric, behind Celebration Mall, Garh Magri, Pulla Bhuwana, Ratneshwar Colony, Bhuwana, Rajasthan 313001
+                First Floor Plot No. 5 above Shree Dharmraj Electric behind Celebration Mall Garh Magri, Ratneshwar Colony, Pulla Bhuwana, Bhuwana, Rajasthan 313001
               </span>
             </span>
           </div>
