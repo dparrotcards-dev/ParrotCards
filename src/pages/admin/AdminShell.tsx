@@ -80,7 +80,7 @@ export const AdminShell: React.FC = () => {
   };
 
   const navigation = () => (
-    <nav className="space-y-2" aria-label="Admin navigation">
+    <nav className="space-y-1" aria-label="Admin navigation">
       {NAV_ITEMS.map((item, index) => {
         const Icon = item.icon;
         return (
@@ -89,13 +89,13 @@ export const AdminShell: React.FC = () => {
             to={item.to}
             onClick={() => setMobileDrawerOpen(false)}
             className={({ isActive }) =>
-              `admin-nav-link flex items-center gap-3 rounded-2xl px-4 py-2.5 text-[15px] font-semibold transition-all ${
+              `admin-nav-link flex items-center gap-3 rounded-xl px-3.5 py-2 text-[14px] font-semibold transition-all ${
                 isActive ? 'admin-nav-link-active' : 'text-[#35261d] hover:bg-[#a56a1a]/[0.09]'
               }`
             }
           >
-            <Icon className="h-5 w-5 shrink-0" strokeWidth={1.8} />
-            <span>{item.label}</span>
+            <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
+            <span className="truncate">{item.label}</span>
           </NavLink>
         );
       })}
@@ -126,33 +126,22 @@ export const AdminShell: React.FC = () => {
       </header>
 
       <div className="flex min-h-screen">
-        <aside className="admin-sidebar hidden w-[clamp(220px,19.3vw,270px)] shrink-0 flex-col lg:flex" aria-label="Parrot Cards admin sidebar">
-          <div className="px-6 pb-4 pt-6 text-center">
-            <div className="admin-logo-ring mx-auto flex h-[66px] w-[136px] items-center justify-center">
-              <Bird className="h-[44px] w-[44px] text-[#a8650c]" strokeWidth={1.2} />
+        <aside className="admin-sidebar hidden w-[clamp(220px,19.3vw,264px)] shrink-0 flex-col lg:flex" aria-label="Parrot Cards admin sidebar">
+          <div className="shrink-0 px-4 pb-3 pt-4 text-center">
+            <div className="admin-logo-ring mx-auto flex h-[52px] w-[112px] items-center justify-center">
+              <Bird className="h-[32px] w-[32px] text-[#a8650c]" strokeWidth={1.25} />
             </div>
-            <div className="mt-4 font-serif text-[24px] font-bold tracking-[0.02em] text-[#331a0f]">PARROT CARDS</div>
-            <div className="mt-2 flex items-center justify-center gap-2">
+            <div className="mt-2.5 whitespace-nowrap font-serif text-[20px] font-bold tracking-[0.04em] text-[#331a0f]">PARROT CARDS</div>
+            <div className="mt-1 flex items-center justify-center gap-2">
               <span className="h-[1px] w-5 bg-[#A8650C]/45" />
-              <p className="font-serif text-[12px] font-bold tracking-[0.18em] uppercase text-[#6B4E36]">
+              <p className="font-serif text-[11px] font-bold tracking-[0.18em] uppercase text-[#6B4E36]">
                 ADMIN PANEL
               </p>
               <span className="h-[1px] w-5 bg-[#A8650C]/45" />
             </div>
           </div>
 
-          <div className="border-t border-[#a96e21]/20 px-2 py-4">{navigation()}</div>
-          <div className="admin-sidebar-ornament mt-auto flex justify-center py-6 opacity-75" aria-hidden="true">
-            <svg width="68" height="34" viewBox="0 0 68 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M34 2C34 2 28 12 28 18C28 22 30.5 25 34 25C37.5 25 40 22 40 18C40 12 34 2 34 2Z" stroke="#B88A4F" strokeWidth="1.2" fill="#F4E9D9" />
-              <path d="M34 10C27 12 18 17 18 22C18 25.5 21 27 25 26C29 25 32 20 34 16" stroke="#B88A4F" strokeWidth="1.2" fill="#F4E9D9" />
-              <path d="M34 10C41 12 50 17 50 22C50 25.5 47 27 43 26C39 25 36 20 34 16" stroke="#B88A4F" strokeWidth="1.2" fill="#F4E9D9" />
-              <path d="M34 25V32M10 28C18 28 26 29 34 29C42 29 50 28 58 28" stroke="#B88A4F" strokeWidth="1" strokeLinecap="round" />
-              <circle cx="34" cy="25" r="1.5" fill="#B88A4F" />
-              <circle cx="10" cy="28" r="1" fill="#B88A4F" />
-              <circle cx="58" cy="28" r="1" fill="#B88A4F" />
-            </svg>
-          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto border-t border-[#a96e21]/20 px-2.5 py-2.5">{navigation()}</div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -212,8 +201,8 @@ export const AdminShell: React.FC = () => {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            {navigation()}
-            <button onClick={handleLogout} className="mt-auto flex items-center gap-3 rounded-2xl px-5 py-3 text-sm font-bold text-[#7c251d] hover:bg-[#f5e5df]">
+            <div className="min-h-0 flex-1 overflow-y-auto">{navigation()}</div>
+            <button onClick={handleLogout} className="mt-3 shrink-0 flex items-center gap-3 rounded-2xl px-5 py-3 text-sm font-bold text-[#7c251d] hover:bg-[#f5e5df]">
               <LogOut className="h-5 w-5" /> Sign out
             </button>
           </aside>

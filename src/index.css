@@ -828,8 +828,8 @@ select option:checked {
   content: '';
 }
 
-.admin-logo-ring::before { left: 9px; bottom: 17px; }
-.admin-logo-ring::after { right: 9px; bottom: 17px; }
+.admin-logo-ring::before { left: 7px; bottom: 13px; }
+.admin-logo-ring::after { right: 7px; bottom: 13px; }
 
 .admin-brand-divider {
   position: relative;
@@ -866,7 +866,7 @@ select option:checked {
 
 .admin-sidebar-ornament {
   display: flex;
-  min-height: 145px;
+  min-height: 56px;
   align-items: center;
   justify-content: center;
   color: rgba(190, 122, 20, 0.75);
