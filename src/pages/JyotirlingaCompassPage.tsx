@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  Compass,
+  Globe,
   LocateFixed,
   MapPin,
   Navigation,
@@ -8,9 +10,13 @@ import {
   ShieldAlert,
   Smartphone,
 } from 'lucide-react';
-import { JYOTIRLINGA_SHRINES, JyotirlingaShrine } from '../data/jyotirlingas';
+import { getShrineRashi, JYOTIRLINGA_SHRINES, JyotirlingaShrine } from '../data/jyotirlingas';
 import { useJyotirlingaCompass } from '../hooks/useJyotirlingaCompass';
 import { SacredCompassDial } from '../components/SacredCompassDial';
+import { DhamDishaSatelliteMap } from '../components/DhamDishaSatelliteMap';
+import { dhamDishaService } from '../services/dhamDishaService';
+import { ICard } from '../types';
+import { useNavigate } from 'react-router-dom';
 import {
   calculateBearingDegrees,
   calculateDistanceKm,
@@ -84,7 +90,12 @@ const playAlignmentChime = (audioCtxRef: React.MutableRefObject<AudioContext | n
 };
 
 export const JyotirlingaCompassPage: React.FC = () => {
+  const navigate = useNavigate();
   const [selectedId, setSelectedId] = useState<string>(JYOTIRLINGA_SHRINES[0].id);
+  const [displayMode, setDisplayMode] = useState<'compass' | 'satellite'>('compass');
+  const [satelliteViewMode, setSatelliteViewMode] = useState<'dham' | 'sky'>('dham');
+  const [alignmentCounts, setAlignmentCounts] = useState<Record<string, number>>({});
+  const [userCards, setUserCards] = useState<ICard[]>([]);
   const [isExactAligned, setIsExactAligned] = useState(false);
   const [vibrateBlockedByGesture, setVibrateBlockedByGesture] = useState(false);
   const hasAlignedThisPassRef = useRef(false);
@@ -197,6 +208,58 @@ export const JyotirlingaCompassPage: React.FC = () => {
     setIsExactAligned(false);
   }, [selectedShrine.id]);
 
+  // Load Dhām Disha alignment counts and user's real PyJHora cards from cache
+  useEffect(() => {
+    let active = true;
+    dhamDishaService
+      .getSummary()
+      .then((summary) => {
+        if (active && summary?.counts) {
+          setAlignmentCounts(summary.counts);
+        }
+      })
+      .catch(() => {
+        // Non-blocking in open test mode
+      });
+
+    try {
+      const rawCards = window.localStorage.getItem('pc_cards');
+      if (rawCards) {
+        const parsed = JSON.parse(rawCards);
+        if (Array.isArray(parsed)) {
+          setUserCards(parsed);
+        }
+      }
+    } catch {
+      // ignore malformed storage
+    }
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Record each alignment event to existing MongoDB backend
+  useEffect(() => {
+    if (!isExactAligned) return;
+    dhamDishaService
+      .recordAlignment({
+        entityId: selectedShrine.id,
+        entityType: 'dham',
+        bearingDegrees: activeMetrics?.bearingDegrees,
+        latitude: coordinates?.latitude,
+        longitude: coordinates?.longitude,
+      })
+      .then((res) => {
+        if (res?.entityId) {
+          setAlignmentCounts((prev) => ({ ...prev, [res.entityId]: res.count }));
+        }
+      })
+      .catch(() => {
+        // Non-blocking
+      });
+  }, [isExactAligned, selectedShrine.id, activeMetrics?.bearingDegrees, coordinates?.latitude, coordinates?.longitude]);
+
   // Prime AudioContext / Chromium Vibration UserActivation cleanly on any screen tap
   useEffect(() => {
     const onUserInteraction = () => {
@@ -270,6 +333,35 @@ export const JyotirlingaCompassPage: React.FC = () => {
           <h1 className="font-cormorant text-[22px] font-bold leading-tight text-[#2A1D14] sm:text-4xl lg:text-5xl">
             Find Your Sacred Direction
           </h1>
+
+          <div className="mt-2.5 flex items-center justify-center">
+            <div className="inline-flex rounded-full border border-[#DFCEAF] bg-[#FAF4EA] p-0.5 text-[11px] font-semibold shadow-sm sm:text-xs">
+              <button
+                type="button"
+                onClick={() => setDisplayMode('compass')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 transition ${
+                  displayMode === 'compass'
+                    ? 'bg-gradient-to-r from-[#8C6D3B] to-[#6B4F22] text-white shadow-sm'
+                    : 'text-[#6B4F22] hover:bg-[#EFE4D3]/60'
+                }`}
+              >
+                <Compass className="h-3.5 w-3.5" />
+                <span>Compass Dial</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDisplayMode('satellite')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 transition ${
+                  displayMode === 'satellite'
+                    ? 'bg-gradient-to-r from-[#8C6D3B] to-[#6B4F22] text-white shadow-sm'
+                    : 'text-[#6B4F22] hover:bg-[#EFE4D3]/60'
+                }`}
+              >
+                <Globe className="h-3.5 w-3.5" />
+                <span>Satellite Globe</span>
+              </button>
+            </div>
+          </div>
         </header>
 
         {/* Primary Interactive Compass Card */}
@@ -310,11 +402,24 @@ export const JyotirlingaCompassPage: React.FC = () => {
                   onChange={(event) => setSelectedId(event.target.value)}
                   className="min-h-9 w-full rounded-xl border border-[#DFCEAF] bg-[#FAF7F2] px-3 py-1.5 text-xs font-medium text-[#2A1D14] outline-none transition focus:border-[#9A783D] focus:ring-2 focus:ring-[#9A783D]/20 sm:min-h-10 sm:text-sm"
                 >
-                  {JYOTIRLINGA_SHRINES.map((shrine) => (
-                    <option key={shrine.id} value={shrine.id}>
-                      {shrine.order}. {shrine.name} ({shrine.state})
-                    </option>
-                  ))}
+                  <optgroup label="12 Jyotirlingas (Rashi)">
+                    {JYOTIRLINGA_SHRINES.filter((s) => s.category !== 'tirth').map((shrine) => {
+                      const rashi = getShrineRashi(shrine);
+                      return (
+                        <option key={shrine.id} value={shrine.id}>
+                          {shrine.order}. {shrine.name}
+                          {rashi ? ` · ${rashi.name}` : ''} ({shrine.state})
+                        </option>
+                      );
+                    })}
+                  </optgroup>
+                  <optgroup label="Other Sacred Tirths">
+                    {JYOTIRLINGA_SHRINES.filter((s) => s.category === 'tirth').map((shrine) => (
+                      <option key={shrine.id} value={shrine.id}>
+                        {shrine.name} ({shrine.state})
+                      </option>
+                    ))}
+                  </optgroup>
                 </select>
               </div>
 
@@ -332,6 +437,34 @@ export const JyotirlingaCompassPage: React.FC = () => {
             </div>
           </div>
 
+          {displayMode === 'satellite' ? (
+            <div className="space-y-3">
+              <DhamDishaSatelliteMap
+                userCoords={coordinates}
+                selectedShrine={selectedShrine}
+                deviceHeading={deviceHeading}
+                isExactAligned={turnGuidance.aligned}
+                viewMode={satelliteViewMode}
+                onViewModeChange={setSatelliteViewMode}
+                cards={userCards}
+                onCardClick={() => navigate('/deck')}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B5D4D]">
+                <span>
+                  {selectedShrine.city}, {selectedShrine.state}
+                  {getShrineRashi(selectedShrine)
+                    ? ` · ${getShrineRashi(selectedShrine)!.name} Rashi`
+                    : ''}
+                </span>
+                {(alignmentCounts[selectedShrine.id] || 0) > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#C99436]/50 bg-[#FBF1DA] px-2.5 py-0.5 font-semibold text-[#6B4F22]">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Aligned {alignmentCounts[selectedShrine.id]}×
+                  </span>
+                )}
+              </div>
+            </div>
+          ) : (
           <div className="grid items-center gap-3 sm:gap-5 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-10">
             {/* Left: Circular Compass Dial & Sensor Trigger */}
             <div className="flex flex-col items-center">
@@ -492,6 +625,7 @@ export const JyotirlingaCompassPage: React.FC = () => {
               )}
             </div>
           </div>
+          )}
         </section>
 
         <p className="mx-auto hidden max-w-2xl text-center text-xs leading-relaxed text-[#7E7264] lg:block">

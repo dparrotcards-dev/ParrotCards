@@ -7,7 +7,40 @@ export interface JyotirlingaShrine {
   latitude: number;
   longitude: number;
   sacredNote: string;
+  rashiIndex?: number;
+  rashiName?: string;
+  category?: 'jyotirlinga' | 'tirth';
 }
+
+export const RASHI_NAMES: readonly string[] = [
+  'Mesha',
+  'Vrishabha',
+  'Mithuna',
+  'Karka',
+  'Simha',
+  'Kanya',
+  'Tula',
+  'Vrischika',
+  'Dhanu',
+  'Makara',
+  'Kumbha',
+  'Meena',
+];
+
+export const RASHI_JYOTIRLINGA_MAP: Record<string, { index: number; name: string }> = {
+  somnath: { index: 0, name: 'Mesha' },
+  mallikarjuna: { index: 1, name: 'Vrishabha' },
+  mahakaleshwar: { index: 2, name: 'Mithuna' },
+  omkareshwar: { index: 3, name: 'Karka' },
+  vaidyanath: { index: 4, name: 'Simha' },
+  bhimashankar: { index: 5, name: 'Kanya' },
+  ramanathaswamy: { index: 6, name: 'Tula' },
+  nageshwar: { index: 7, name: 'Vrischika' },
+  'kashi-vishwanath': { index: 8, name: 'Dhanu' },
+  trimbakeshwar: { index: 9, name: 'Makara' },
+  kedarnath: { index: 10, name: 'Kumbha' },
+  grishneshwar: { index: 11, name: 'Meena' },
+};
 
 export const JYOTIRLINGA_SHRINES: readonly JyotirlingaShrine[] = [
   {
@@ -139,5 +172,54 @@ export const JYOTIRLINGA_SHRINES: readonly JyotirlingaShrine[] = [
     latitude: 25.191601,
     longitude: 73.633156,
     sacredNote: 'Sacred mountain kund and spiritual dhuni nestled in the Aravalli hills of Kumbhalgarh.',
+    category: 'tirth',
+  },
+  {
+    id: 'eklingji',
+    order: 14,
+    name: 'Eklingji',
+    city: 'Kailashpuri, Udaipur',
+    state: 'Rajasthan',
+    latitude: 24.7501,
+    longitude: 73.7222,
+    sacredNote: 'Revered guardian deity shrine of Mewar near Udaipur.',
+    category: 'tirth',
+  },
+  {
+    id: 'shrinathji',
+    order: 15,
+    name: 'Shrinathji Nathdwara',
+    city: 'Nathdwara, Rajsamand',
+    state: 'Rajasthan',
+    latitude: 24.9266,
+    longitude: 73.8168,
+    sacredNote: 'Sacred Pushtimarg shrine of Shri Nathji beside the Banas River.',
+    category: 'tirth',
+  },
+  {
+    id: 'jagannath-puri',
+    order: 16,
+    name: 'Jagannath Puri',
+    city: 'Puri',
+    state: 'Odisha',
+    latitude: 19.8049,
+    longitude: 85.8179,
+    sacredNote: 'Eastern Char Dham sanctuary of Mahaprabhu Jagannath.',
+    category: 'tirth',
+  },
+  {
+    id: 'ayodhya-ram-mandir',
+    order: 17,
+    name: 'Ayodhya Ram Mandir',
+    city: 'Ayodhya',
+    state: 'Uttar Pradesh',
+    latitude: 26.7956,
+    longitude: 82.1944,
+    sacredNote: 'Shri Ram Janmabhoomi sanctuary along the Sarayu River.',
+    category: 'tirth',
   },
 ];
+
+export const getShrineRashi = (shrine: JyotirlingaShrine): { index: number; name: string } | null => {
+  return RASHI_JYOTIRLINGA_MAP[shrine.id] || null;
+};
