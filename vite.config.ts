@@ -76,6 +76,18 @@ function routeSeoHtml() {
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), routeSeoHtml()],
+  build: {
+    target: 'es2020',
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'motion-vendor': ['framer-motion'],
+          'http-vendor': ['axios', 'zod'],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     host: true,
