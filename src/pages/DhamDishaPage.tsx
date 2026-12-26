@@ -676,24 +676,54 @@ export const DhamDishaPage: React.FC = () => {
     if (!skyMode) map.setPitch(terrainOn ? 58 : 35);
   }, [terrainOn, skyMode]);
 
-  const enableLiveCompass = async () => {
+  const orientListenerRef = useRef<((e: any) => void) | null>(null);
+
+  const startDeviceOrientation = React.useCallback(async () => {
     try {
       const D: any = window.DeviceOrientationEvent;
-      if (D?.requestPermission && (await D.requestPermission()) !== 'granted') return;
-      const onOrient = (e: any) => {
-        const h = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : null);
-        if (h != null) setHeading((h + (window.screen.orientation?.angle || 0)) % 360);
-      };
-      window.addEventListener('deviceorientationabsolute', onOrient);
-      window.addEventListener('deviceorientation', onOrient);
+      if (D?.requestPermission) {
+        const perm = await D.requestPermission();
+        if (perm !== 'granted') return;
+      }
+      if (!orientListenerRef.current) {
+        const onOrient = (e: any) => {
+          const h = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : null);
+          if (h != null && Number.isFinite(h)) {
+            const next = ((h + (window.screen.orientation?.angle || 0)) % 360 + 360) % 360;
+            setHeading(next);
+          }
+        };
+        orientListenerRef.current = onOrient;
+        window.addEventListener('deviceorientationabsolute', onOrient);
+        window.addEventListener('deviceorientation', onOrient);
+      }
     } catch {
-      // ignore
+      // ignore unsupported/blocked sensor APIs
     }
-    navigator.geolocation?.getCurrentPosition((p) => {
-      setMeCoords([p.coords.longitude, p.coords.latitude]);
-      setPlaceLabel('आपका स्थान');
-    });
-  };
+  }, []);
+
+  // Automatically rotate globe with phone compass and fetch GPS when entering globe view
+  useEffect(() => {
+    if (step !== 'globe') return;
+    const D: any = window.DeviceOrientationEvent;
+    if (D && typeof D.requestPermission !== 'function') {
+      void startDeviceOrientation();
+    }
+    navigator.geolocation?.getCurrentPosition(
+      (p) => {
+        setMeCoords([p.coords.longitude, p.coords.latitude]);
+        setPlaceLabel('आपका स्थान');
+      },
+      () => {},
+    );
+    return () => {
+      if (orientListenerRef.current) {
+        window.removeEventListener('deviceorientationabsolute', orientListenerRef.current);
+        window.removeEventListener('deviceorientation', orientListenerRef.current);
+        orientListenerRef.current = null;
+      }
+    };
+  }, [step, startDeviceOrientation]);
 
   const activeNatalCards = useMemo(() => {
     if (!horoscope || selectedShrine === null) return [];
@@ -768,16 +798,6 @@ export const DhamDishaPage: React.FC = () => {
             )}
           </div>
           <div className="dd-bot">
-            <div className="dd-bot-label">NAVIGATION CONTROL</div>
-            <input
-              type="range"
-              min={0}
-              max={359}
-              value={Math.round(heading)}
-              onChange={(e) => setHeading(Number(e.target.value))}
-              className="dd-slider"
-              aria-label="फ़ोन की दिशा"
-            />
             <button type="button" className="dd-btn dd-btn-gold" onClick={() => setStep('pick')}>
               धाम बदलें
             </button>
@@ -786,9 +806,6 @@ export const DhamDishaPage: React.FC = () => {
             </button>
             <button type="button" className="dd-btn" onClick={() => setTerrainOn((v) => !v)}>
               3D: {terrainOn ? 'चालू' : 'बंद'}
-            </button>
-            <button type="button" className="dd-btn dd-btn-primary" onClick={() => void enableLiveCompass()}>
-              कम्पास
             </button>
           </div>
         </>
@@ -835,6 +852,7 @@ export const DhamDishaPage: React.FC = () => {
                         type="button"
                         className="dd-shrine-card"
                         onClick={() => {
+                          void startDeviceOrientation();
                           setSelectedShrine(i);
                           setSkyMode(false);
                           setAligned(false);
