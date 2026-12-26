@@ -288,6 +288,12 @@
   cursor: pointer;
 }
 
+@media (max-width: 767px) {
+  .dd-desktop-only {
+    display: none !important;
+  }
+}
+
 .dd-bot .dd-btn {
   flex: 1 1 110px;
   font-size: 12px;

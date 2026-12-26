@@ -320,11 +320,15 @@ export const DhamDishaPage: React.FC = () => {
   const [meCoords, setMeCoords] = useState<[number, number]>([73.88, 25.07]);
   const [placeLabel, setPlaceLabel] = useState('आपका स्थान');
   const [aligned, setAligned] = useState(false);
+  const [audioPaused, setAudioPaused] = useState(false);
+  const [audioPlaying, setAudioPlaying] = useState(false);
+  const [audioTitle, setAudioTitle] = useState('Ram Raksha Resonance');
   const [zoomHtml, setZoomHtml] = useState<React.ReactNode | null>(null);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
+  const ramAudioRef = useRef<HTMLAudioElement | null>(null);
 
   // Pre-fill saved permanent Birth Profile automatically on mount
   useEffect(() => {
@@ -645,6 +649,78 @@ export const DhamDishaPage: React.FC = () => {
     };
   }, [step, selectedShrine, skyMode, meCoords, placeLabel, horoscope?.who.name, horoscope?.ents]);
 
+  // Preload Ram Raksha Resonance audio from published Daily Resonance recordings
+  useEffect(() => {
+    let active = true;
+    const audio = new Audio();
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.volume = 0.85;
+    audio.addEventListener('play', () => setAudioPlaying(true));
+    audio.addEventListener('pause', () => setAudioPlaying(false));
+    ramAudioRef.current = audio;
+
+    api
+      .get('/daily-resonance/recordings')
+      .then((res) => {
+        if (!active) return;
+        const list: any[] = res.data?.data?.recordings || res.data?.data || [];
+        if (!Array.isArray(list) || list.length === 0) return;
+        const ramMatch = list.find((item) => /ram\s*raksha|राम\s*रक्षा/i.test(String(item?.title || '')));
+        const chosen = ramMatch || list[0];
+        if (chosen?.title) setAudioTitle(String(chosen.title));
+        const rawUrl: string = chosen?.audioUrl || (chosen?._id ? `/daily-resonance/recordings/${chosen._id}/audio` : '');
+        if (!rawUrl) return;
+        const resolvedUrl = rawUrl.startsWith('http')
+          ? rawUrl
+          : `${api.defaults.baseURL?.replace(/\/$/, '') || '/api/v1'}${rawUrl.startsWith('/') ? rawUrl.replace(/^\/api\/v1/, '') : `/${rawUrl}`}`;
+        const withFull = resolvedUrl.includes('full=1')
+          ? resolvedUrl
+          : `${resolvedUrl}${resolvedUrl.includes('?') ? '&' : '?'}full=1`;
+        audio.src = withFull;
+        audio.load();
+      })
+      .catch(() => {
+        // Fallback: no-op if network unavailable
+      });
+
+    return () => {
+      active = false;
+      audio.pause();
+      audio.src = '';
+      ramAudioRef.current = null;
+    };
+  }, []);
+
+  const primeRamAudio = React.useCallback(() => {
+    const audio = ramAudioRef.current;
+    if (!audio || !audio.src) return;
+    audio.muted = true;
+    audio
+      .play()
+      .then(() => {
+        audio.pause();
+        audio.currentTime = 0;
+        audio.muted = false;
+      })
+      .catch(() => {
+        audio.muted = false;
+      });
+  }, []);
+
+  // Auto-play Ram Raksha Resonance audio when aligned with the Dham; pause when leaving alignment/globe
+  useEffect(() => {
+    const audio = ramAudioRef.current;
+    if (!audio) return;
+    if (step === 'globe' && !skyMode && aligned && !audioPaused) {
+      if (audio.src) {
+        void audio.play().catch(() => {});
+      }
+    } else {
+      audio.pause();
+    }
+  }, [step, skyMode, aligned, audioPaused]);
+
   // Update bearing + alignment detection
   useEffect(() => {
     if (step !== 'globe' || selectedShrine === null) return;
@@ -655,6 +731,7 @@ export const DhamDishaPage: React.FC = () => {
     const off = ((br - heading + 540) % 360) - 180;
     const nowAligned = Math.abs(off) < 7;
     if (nowAligned && !aligned) {
+      setAudioPaused(false);
       navigator.vibrate?.(150);
       void dhamDishaService
         .recordAlignment({
@@ -765,6 +842,19 @@ export const DhamDishaPage: React.FC = () => {
           <div ref={mapContainerRef} className="dd-map" />
           <div className="dd-top">
             <div className="dd-name">{statusText}</div>
+            {aligned && !skyMode && (
+              <div style={{ marginTop: 8, pointerEvents: 'auto' }}>
+                <button
+                  type="button"
+                  className="dd-btn dd-btn-gold"
+                  style={{ padding: '5px 14px', fontSize: 12 }}
+                  onClick={() => setAudioPaused((p) => !p)}
+                  title={audioTitle}
+                >
+                  {audioPlaying ? `❚❚ ${audioTitle} रोकें` : `▶ ${audioTitle}`}
+                </button>
+              </div>
+            )}
             {aligned && activeNatalCards.length > 0 && (
               <div className="dd-deck">
                 {activeNatalCards.map((c, idx) => (
@@ -798,6 +888,16 @@ export const DhamDishaPage: React.FC = () => {
             )}
           </div>
           <div className="dd-bot">
+            <div className="dd-bot-label dd-desktop-only">NAVIGATION CONTROL</div>
+            <input
+              type="range"
+              min={0}
+              max={359}
+              value={Math.round(heading)}
+              onChange={(e) => setHeading(Number(e.target.value))}
+              className="dd-slider dd-desktop-only"
+              aria-label="दिशा नियंत्रण"
+            />
             <button type="button" className="dd-btn dd-btn-gold" onClick={() => setStep('pick')}>
               धाम बदलें
             </button>
@@ -852,10 +952,12 @@ export const DhamDishaPage: React.FC = () => {
                         type="button"
                         className="dd-shrine-card"
                         onClick={() => {
+                          primeRamAudio();
                           void startDeviceOrientation();
                           setSelectedShrine(i);
                           setSkyMode(false);
                           setAligned(false);
+                          setAudioPaused(false);
                           setStep('globe');
                         }}
                       >
