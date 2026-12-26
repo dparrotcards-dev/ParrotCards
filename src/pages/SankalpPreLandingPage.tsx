@@ -539,6 +539,11 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
     setCurrentStep(2);
   };
 
+  const handleSkipToLanding = () => {
+    markSankalpLocallyCompleted();
+    onProceedToLanding();
+  };
+
   const handleRecordingSubmitted = (recording: SankalpRecordingResult) => {
     setSavedRecording(recording);
     setCurrentStep(3);
@@ -583,7 +588,7 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
       <div
         ref={backgroundImageRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[url('/sankalp_mandir_sunrise_bg.png')] bg-cover bg-center bg-no-repeat"
+        className="pointer-events-none fixed inset-0 bg-[url('/sankalp_mandir_sunrise_bg.jpg')] bg-cover bg-center bg-no-repeat"
       />
       <div
         aria-hidden="true"
@@ -663,6 +668,15 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
               हिन्दी
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={handleSkipToLanding}
+            className="hidden items-center gap-1.5 rounded-full border border-white/75 bg-white/35 px-3.5 py-1.5 text-xs font-semibold text-[#4D1409] shadow-[0_6px_18px_rgba(72,42,14,0.16)] backdrop-blur-md transition hover:bg-white/55 sm:inline-flex"
+          >
+            <span>{copy.skipBtn}</span>
+            <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+          </button>
         </div>
       </header>
 
@@ -1107,7 +1121,7 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
 
               {/* Navigation Buttons & Footnote */}
               <div className="pt-1 text-center">
-                <div className="flex items-center justify-center gap-3">
+                <div className="flex flex-wrap items-center justify-center gap-3">
                   {detailStepIndex > 0 ? (
                     <button
                       type="button"
@@ -1128,6 +1142,15 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
                     <span>
                       {detailStepIndex < TOTAL_DETAIL_STEPS - 1 ? copy.nextBtn : copy.proceedBtn}
                     </span>
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSkipToLanding}
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-white/80 bg-white/35 px-5 py-2 text-sm font-semibold text-[#4D1409] shadow-sm backdrop-blur-sm transition hover:bg-white/55 sm:min-h-11 sm:px-6"
+                  >
+                    <span>{copy.skipBtn}</span>
                     <ArrowRight aria-hidden="true" className="h-4 w-4" />
                   </button>
 
