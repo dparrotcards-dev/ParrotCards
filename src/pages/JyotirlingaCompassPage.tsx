@@ -16,7 +16,7 @@ import { SacredCompassDial } from '../components/SacredCompassDial';
 import { DhamDishaSatelliteMap } from '../components/DhamDishaSatelliteMap';
 import { dhamDishaService } from '../services/dhamDishaService';
 import { ICard } from '../types';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   calculateBearingDegrees,
   calculateDistanceKm,
@@ -333,35 +333,6 @@ export const JyotirlingaCompassPage: React.FC = () => {
           <h1 className="font-cormorant text-[22px] font-bold leading-tight text-[#2A1D14] sm:text-4xl lg:text-5xl">
             Find Your Sacred Direction
           </h1>
-
-          <div className="mt-2.5 flex items-center justify-center">
-            <div className="inline-flex rounded-full border border-[#DFCEAF] bg-[#FAF4EA] p-0.5 text-[11px] font-semibold shadow-sm sm:text-xs">
-              <button
-                type="button"
-                onClick={() => setDisplayMode('compass')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 transition ${
-                  displayMode === 'compass'
-                    ? 'bg-gradient-to-r from-[#8C6D3B] to-[#6B4F22] text-white shadow-sm'
-                    : 'text-[#6B4F22] hover:bg-[#EFE4D3]/60'
-                }`}
-              >
-                <Compass className="h-3.5 w-3.5" />
-                <span>Compass Dial</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setDisplayMode('satellite')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 transition ${
-                  displayMode === 'satellite'
-                    ? 'bg-gradient-to-r from-[#8C6D3B] to-[#6B4F22] text-white shadow-sm'
-                    : 'text-[#6B4F22] hover:bg-[#EFE4D3]/60'
-                }`}
-              >
-                <Globe className="h-3.5 w-3.5" />
-                <span>Satellite Globe</span>
-              </button>
-            </div>
-          </div>
         </header>
 
         {/* Primary Interactive Compass Card */}
@@ -434,6 +405,15 @@ export const JyotirlingaCompassPage: React.FC = () => {
                 />
                 {coordinates ? 'Refresh GPS' : 'Use My Location'}
               </button>
+
+              <Link
+                to="/dham-disha"
+                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#8C6D3B] to-[#6B4F22] px-3 font-cinzel text-[9.5px] font-bold uppercase tracking-wider text-white shadow-sm transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6D3B] sm:min-h-10 sm:px-4 sm:text-[10.5px]"
+              >
+                <Globe aria-hidden="true" className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Satellite Globe</span>
+                <span className="sm:hidden">Globe</span>
+              </Link>
             </div>
           </div>
 

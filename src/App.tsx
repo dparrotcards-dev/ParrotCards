@@ -20,6 +20,9 @@ import {
 const SankalpPreLandingPage = lazy(() =>
   import('./pages/SankalpPreLandingPage').then((m) => ({ default: m.SankalpPreLandingPage })),
 );
+const DhamDishaPage = lazy(() =>
+  import('./pages/DhamDishaPage').then((m) => ({ default: m.DhamDishaPage })),
+);
 const BirthEntryPage = lazy(() => import('./pages/BirthEntryPage').then((m) => ({ default: m.BirthEntryPage })));
 const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })));
 const DeckPage = lazy(() => import('./pages/DeckPage').then((m) => ({ default: m.DeckPage })));
@@ -365,6 +368,9 @@ export const App: React.FC = () => {
 
             {/* Dedicated full-screen Sankalp registration entry */}
             <Route path="/sankalp" element={<SankalpStandaloneRoute />} />
+
+            {/* Dedicated full-screen Dhām Disha Satellite Globe */}
+            <Route path="/dham-disha" element={<DhamDishaPage />} />
 
             {/* Consumer Seeker Experience & Public Pages (shows Pre-Landing Sankalp UI before LandingPage at /) */}
             <Route path="/" element={<HomeGateLayout />}>
