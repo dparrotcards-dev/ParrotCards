@@ -668,15 +668,6 @@ export const SankalpPreLandingPage: React.FC<SankalpPreLandingPageProps> = ({
               हिन्दी
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={handleSkipToLanding}
-            className="hidden items-center gap-1.5 rounded-full border border-white/75 bg-white/35 px-3.5 py-1.5 text-xs font-semibold text-[#4D1409] shadow-[0_6px_18px_rgba(72,42,14,0.16)] backdrop-blur-md transition hover:bg-white/55 sm:inline-flex"
-          >
-            <span>{copy.skipBtn}</span>
-            <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-          </button>
         </div>
       </header>
 
